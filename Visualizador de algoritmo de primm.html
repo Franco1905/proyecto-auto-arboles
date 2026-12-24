@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Prim · AyED U6 (UNLP)</title>
+  <style>
+    /* =====================================================================
+       VARIABLES DE TEMA CLARO / OSCURO (WCAG + CÓDIGO DE COLORES UNIFICADO)
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-code: #0f172a;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-code: #e2e8f0;
+
+      /* Colores semánticos solicitados */
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+
+      --blue: #2563eb;
+      --blue-bg: #dbeafe;
+      --blue-text: #1e40af;
+
+      --emerald: #059669;
+      --emerald-bg: #d1fae5;
+      --emerald-text: #065f46;
+
+      --cyan: #0284c7;
+      --cyan-bg: #e0f2fe;
+      --cyan-text: #075985;
+
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --indigo-text: #3730a3;
+
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-code: #e2e8f0;
+
+      --amber: #f59e0b;
+      --amber-bg: #451a03;
+      --amber-text: #fde68a;
+
+      --blue: #60a5fa;
+      --blue-bg: #172554;
+      --blue-text: #bfdbfe;
+
+      --emerald: #10b981;
+      --emerald-bg: #022c22;
+      --emerald-text: #a7f3d0;
+
+      --cyan: #38bdf8;
+      --cyan-bg: #082f49;
+      --cyan-text: #bae6fd;
+
+      --red: #f87171;
+      --red-bg: #450a0a;
+      --red-text: #fecaca;
+
+      --indigo: #818cf8;
+      --indigo-bg: #1e1b4b;
+      --indigo-text: #c7d2fe;
+
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg-page);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    input[type="number"], input[type="text"], select {
+      font-size: 16px;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       1. BARRA SUPERIOR FIJA (~56px)
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding-top: env(safe-area-inset-top);
+      background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      height: 56px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .brand-text { min-width: 0; }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .menu-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--emerald);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       2. LAYOUT PRINCIPAL
+       ===================================================================== */
+    .main-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 12px calc(192px + env(safe-area-inset-bottom));
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-body { padding: 12px; }
+
+    .btn-xs {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-xs:hover { border-color: var(--emerald); }
+
+    .origin-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .origin-inline select {
+      font-size: 12px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      padding: 3px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    /* =====================================================================
+       3. GRAFO SVG INTERACTIVO
+       ===================================================================== */
+    .legend-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .legend-strip::-webkit-scrollbar { display: none; }
+
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .dot-dash {
+      width: 12px;
+      height: 0;
+      border-top: 2.5px dashed;
+      display: inline-block;
+    }
+
+    .graph-stage {
+      background: var(--bg-card);
+      position: relative;
+    }
+
+    #graph-svg {
+      display: block;
+      width: 100%;
+      height: 255px;
+      transition: height 0.22s ease;
+      user-select: none;
+    }
+    #graph-svg.size-compact { height: 195px; }
+    #graph-svg.size-normal { height: 265px; }
+    #graph-svg.size-large { height: 375px; }
+
+    .node-group {
+      cursor: grab;
+      touch-action: none;
+    }
+    .node-group:active { cursor: grabbing; }
+
+    /* =====================================================================
+       4. TIRA DE RESUMEN INSTANTÁNEO (FORMAL + COLOQUIAL)
+       ===================================================================== */
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .summary-formula {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-init { background: var(--indigo-bg); color: var(--indigo-text); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber-text); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue-text); }
+    .badge-emerald { background: var(--emerald-bg); color: var(--emerald-text); }
+    .badge-red { background: var(--red-bg); color: var(--red-text); }
+    .badge-muted { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .summary-text {
+      font-size: 13px;
+      color: var(--text);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .mst-strip {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      font-size: 11px;
+    }
+    .mst-strip::-webkit-scrollbar { display: none; }
+    .mst-edge-pill {
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       5. PESTAÑAS
+       ===================================================================== */
+    .tabs-bar {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 72px;
+      min-height: 40px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: var(--bg-page);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--emerald);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* =====================================================================
+       6. TABLA OFICIAL AyED (Costo[v], Previo[v], Conoc)
+       ===================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table.ayed-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+    }
+    table.ayed-table th {
+      padding: 8px 6px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    table.ayed-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+    }
+    table.ayed-table tr:last-child td { border-bottom: none; }
+    table.ayed-table tr.row-v { background: var(--amber-bg); color: var(--amber-text); }
+    table.ayed-table tr.row-w { background: var(--blue-bg); color: var(--blue-text); }
+    table.ayed-table tr.row-ok { background: var(--emerald-bg); color: var(--emerald-text); }
+    table.ayed-table tr.row-no { background: var(--red-bg); color: var(--red-text); }
+    table.ayed-table tr.row-in { background: color-mix(in srgb, var(--emerald-bg) 45%, transparent); }
+
+    .hist-old {
+      text-decoration: line-through;
+      opacity: 0.52;
+      margin-right: 4px;
+      font-size: 11px;
+    }
+    .hist-cur { font-weight: 800; }
+
+    .conoc-pill {
+      display: inline-block;
+      min-width: 24px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .conoc-0 { background: var(--bg-page); color: var(--text-muted); border: 1px solid var(--border); }
+    .conoc-1 { background: var(--emerald-bg); color: var(--emerald-text); }
+
+    /* =====================================================================
+       7. PSEUDOCÓDIGO OFICIAL NUMERADO (1)-(14)
+       ===================================================================== */
+    .code-card {
+      background: var(--bg-code);
+      color: var(--text-code);
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    .code-header {
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    pre.pseudo {
+      margin: 0;
+      padding: 8px 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .code-line {
+      display: flex;
+      gap: 6px;
+      padding: 1px 8px;
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+      white-space: pre;
+    }
+    .code-line.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-left-color: #f59e0b;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .code-line.active-no {
+      background: rgba(220, 38, 38, 0.25);
+      border-left-color: #f87171;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .ln { color: #64748b; min-width: 28px; user-select: none; }
+    .kw { color: #c084fc; }
+    .fn { color: #38bdf8; }
+    .cm { color: #64748b; }
+
+    .exam-tip {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* =====================================================================
+       8. PANEL DETALLE & HEAP
+       ===================================================================== */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cmp-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .cmp-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+    .cmp-val { font-family: var(--font-mono); font-size: 20px; font-weight: 800; margin: 2px 0; }
+    .cmp-sub { font-size: 11px; color: var(--text-muted); }
+
+    .formal-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-code);
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+
+    .colloquial-box {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--cyan-bg);
+      color: var(--text);
+      border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .colloquial-box strong { color: var(--cyan-text); }
+
+    .heap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .heap-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .heap-row.top {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: var(--amber-text);
+    }
+    .heap-row.new {
+      background: var(--blue-bg);
+      border-color: var(--blue);
+      color: var(--blue-text);
+    }
+    .heap-row.stale {
+      opacity: 0.52;
+      text-decoration: line-through;
+      border-style: dashed;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid var(--red);
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+
+    .ok-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald);
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+
+    .note-text {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    /* =====================================================================
+       9. DOCK INFERIOR FIJO (PULGAR)
+       ===================================================================== */
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg-card) 95%, transparent);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+    }
+    .dock-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dock-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chip.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dock-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"].step-slider {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      min-width: 52px;
+      text-align: right;
+    }
+
+    .dock-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr 0.78fr;
+      gap: 7px;
+    }
+    .dock-btn {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .dock-btn.primary {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+    .dock-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* =====================================================================
+       10. BOTTOM SHEET / MODAL (MENÚ)
+       ===================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(2px);
+      z-index: 40;
+    }
+    .sheet {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-width: 720px;
+      margin: 0 auto;
+      max-height: 88dvh;
+      background: var(--bg-card);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border: 1px solid var(--border);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.28);
+    }
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 10px auto 4px;
+    }
+    .sheet-head {
+      padding: 6px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-tabs {
+      display: flex;
+      gap: 5px;
+      padding: 10px 16px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sheet-tabs::-webkit-scrollbar { display: none; }
+    .sheet-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .preset-card {
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .preset-card.active {
+      border-color: var(--emerald);
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .dict-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .dict-item {
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    @media (min-width: 1024px) {
+      .main-container {
+        padding: 16px 20px 135px;
+      }
+      .layout-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 16px;
+      }
+      #graph-svg.size-normal { height: 345px; }
+      #graph-svg.size-large { height: 430px; }
+      .dock-inner {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+      }
+      .dock-top { flex: 1.2; min-width: 0; }
+      .dock-slider-row { flex: 0.95; }
+      .dock-buttons { flex: 0.9; }
+      .sheet {
+        bottom: auto;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        transform: translate(-50%, -50%);
+        width: 92%;
+        max-width: 720px;
+        border-radius: 20px;
+      }
+      .sheet-handle { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       1. BARRA SUPERIOR FIJA COMPACTA (~56px)
+       ====================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">MST</div>
+        <div class="brand-text">
+          <div class="brand-title">Prim · AyED U6</div>
+          <div class="brand-sub" id="header-preset-name">Clase 15: Ejemplo Oficial</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="step-badge" id="header-step-badge">Paso 0/0</span>
+        <button class="icon-btn" id="btn-theme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="menu-btn" id="btn-open-menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span>Menú</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       2. CONTENIDO PRINCIPAL
+       ====================================================================== -->
+  <main class="main-container">
+    <div class="layout-grid">
+
+      <!-- COLUMNA IZQUIERDA: Grafo SVG + Tira de resumen -->
+      <div class="col-left">
+
+        <!-- Grafo SVG interactivo -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Grafo G = (V, E)</span>
+              <span class="badge badge-muted mono" id="graph-meta">|V|=6 · |E|=10</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label class="origin-inline" title="Vértice inicial s">
+                s=
+                <select id="graph-origin-select"></select>
+              </label>
+              <button class="btn-xs" id="btn-graph-size">Tamaño: Normal</button>
+              <button class="btn-xs" id="btn-graph-reset-pos">Ajustar</button>
+            </div>
+          </div>
+
+          <div class="legend-strip">
+            <span class="leg-pill"><span class="dot" style="background:var(--amber)"></span>v actual / arista nueva</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--blue)"></span>w evaluado</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--emerald)"></span>Árbol MST (Conoc=1)</span>
+            <span class="leg-pill"><span class="dot-dash" style="border-color:var(--cyan)"></span>Frontera</span>
+            <span class="leg-pill"><span class="dot-dash" style="border-color:var(--text-muted)"></span>Descartada (ciclo)</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--red)"></span>No mejora</span>
+          </div>
+
+          <div class="graph-stage">
+            <svg id="graph-svg" class="size-normal" viewBox="0 0 490 340"></svg>
+          </div>
+        </section>
+
+        <!-- Tira instantánea de resumen formal + coloquial -->
+        <section class="card">
+          <div class="card-body">
+            <div class="summary-top">
+              <div class="summary-formula" id="summary-formula">Costo[v] = ∞ · Previo[v] = - · Costo[1] = 0</div>
+              <span class="badge badge-init" id="summary-badge">Inicialización</span>
+            </div>
+            <p class="summary-text" id="summary-text">
+              Inicializamos los vértices con costo infinito y sin previo. El origen s arranca con costo 0.
+            </p>
+            <div class="mst-strip" id="mst-strip">
+              <span style="font-weight:700; color:var(--text-muted); flex-shrink:0;">MST actual:</span>
+              <span class="mono" style="color:var(--text-muted);">vacío (costo = 0)</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUMNA DERECHA: Pestañas -->
+      <div class="col-right">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="tabla">Tabla</button>
+          <button class="tab-btn" data-tab="detalle">Detalle</button>
+          <button class="tab-btn" data-tab="codigo">Código</button>
+          <button class="tab-btn" data-tab="heap">Heap</button>
+          <button class="tab-btn" data-tab="mst">MST / Comp.</button>
+        </div>
+
+        <!-- TAB 1: TABLA OFICIAL DE PRIM -->
+        <section id="tab-tabla" class="card">
+          <div class="card-header">
+            <span class="card-title">Tabla oficial AyED (Clase 15)</span>
+            <div class="seg-control">
+              <button class="seg-btn active" data-tfilter="all">Todas</button>
+              <button class="seg-btn" data-tfilter="frontier">Solo frontera</button>
+              <button class="seg-btn" data-tfilter="changed">Solo cambios</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="ayed-table" id="prim-table">
+                <thead>
+                  <tr>
+                    <th>Iter.</th>
+                    <th>V</th>
+                    <th>Costo[v]</th>
+                    <th>Previo[v]</th>
+                    <th>Conoc</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="note-text">
+              Los valores anteriores aparecen <span class="hist-old">tachados</span> (estilo parcial AyED). <code>Conoc = 0</code> indica fuera del árbol; <code>Conoc = 1</code> indica incorporado al MST.
+            </p>
+          </div>
+        </section>
+
+        <!-- TAB 2: DETALLE (CON SWIPE) -->
+        <section id="tab-detalle" class="card hidden">
+          <div class="card-header">
+            <span class="card-title">Explicación paso a paso</span>
+            <span style="font-size:11px; color:var(--text-muted);">← Deslizá para navegar →</span>
+          </div>
+          <div class="card-body" id="swipe-area">
+            <div class="compare-grid" id="detail-compare">
+              <div class="cmp-box">
+                <div class="cmp-label">Mejor conexión actual</div>
+                <div class="cmp-val" id="cmp-cur">—</div>
+                <div class="cmp-sub" id="cmp-cur-sub">Costo[w]</div>
+              </div>
+              <div class="cmp-box">
+                <div class="cmp-label">Arista directa c(v, w)</div>
+                <div class="cmp-val" id="cmp-edge">—</div>
+                <div class="cmp-sub" id="cmp-edge-sub">Peso sin acumular</div>
+              </div>
+            </div>
+
+            <div class="formal-box" id="detail-formal">Costo[v] = ∞; Previo[v] = -; Conoc[v] = 0;</div>
+
+            <div class="colloquial-box" id="detail-colloquial">
+              Arrancamos preparando la tabla de costos.
+            </div>
+
+            <div class="note-text" id="detail-extra">—</div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CÓDIGO (PSEUDOCÓDIGO OFICIAL NUMERADO 1-14) -->
+        <section id="tab-codigo" class="card hidden">
+          <div class="card-header">
+            <span class="card-title">Pseudocódigo oficial (Clase 15)</span>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);" id="code-vars">v=- · w=-</span>
+          </div>
+          <div class="card-body">
+            <div class="code-card">
+              <div class="code-header">
+                <span>Prim(G, w, s)</span>
+                <span id="code-active-tag">Líneas 1–3</span>
+              </div>
+              <pre class="pseudo" id="pseudo-block"></pre>
+            </div>
+            <p class="note-text" id="code-line-translation" style="margin-top:8px; color:var(--text);"></p>
+            <div class="exam-tip">
+              <strong>Ojo de examen: diferencia con Dijkstra.</strong><br>
+              Prim compara <code>Costo[w] &gt; c(v, w)</code> (solo el peso de la <strong>arista directa</strong> desde el árbol hacia <code>w</code>). En cambio, Dijkstra compara <code>D[w] &gt; D[v] + c(v, w)</code> (la <strong>distancia acumulada</strong> desde el origen <code>s</code>).
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: HEAP (MIN-HEAP LAZY) -->
+        <section id="tab-heap" class="card hidden">
+          <div class="card-header">
+            <span class="card-title">Cola de prioridad (Min-Heap lazy)</span>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);" id="heap-count">0 entradas</span>
+          </div>
+          <div class="card-body">
+            <div class="heap-list" id="heap-list"></div>
+            <p class="note-text">
+              Cada entrada guarda <code>(Costo, v, desde u)</code> ordenada de menor a mayor costo. En la variante <strong>lazy</strong> no se busca ni modifica una entrada previa (no se usa <code>decreaseKey</code>): si aparece una conexión más barata hacia <code>v</code>, se inserta la nueva tupla y la anterior queda <span class="hist-old">tachada</span> como obsoleta (o cuando <code>v</code> ya está en el árbol). Por eso su tamaño es a lo sumo <code>|E|</code> y el tiempo total se mantiene en <code>O(|E| log |V|)</code>.
+            </p>
+          </div>
+        </section>
+
+        <!-- TAB 5: MST / COMP. -->
+        <section id="tab-mst" class="card hidden">
+          <div class="card-header">
+            <span class="card-title">Árbol MST y comparativa en vivo</span>
+            <span class="badge badge-emerald mono" id="mst-total-badge">Total = 0</span>
+          </div>
+          <div class="card-body">
+            <div id="mst-connectivity-alert"></div>
+
+            <strong style="font-size:12px; display:block; margin-bottom:6px;">Aristas incorporadas al MST (en orden)</strong>
+            <div class="table-wrap" style="margin-bottom:12px;">
+              <table class="ayed-table" id="mst-edges-table">
+                <thead>
+                  <tr><th>#</th><th>Arista (u, v)</th><th>Peso</th><th>Acumulado</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <strong style="font-size:12px; display:block; margin-bottom:6px;">Comparativa en vivo: Prim vs. Dijkstra (desde s=<span id="cmp-origin-lbl">1</span>)</strong>
+            <div id="prim-vs-dijkstra-box" style="margin-bottom:12px;"></div>
+
+            <div style="padding:11px; border-radius:12px; background:var(--bg-subtle); border:1px solid var(--border); font-size:12px; line-height:1.5;">
+              <strong style="display:block; margin-bottom:4px;">Complejidad temporal en este grafo</strong>
+              <div class="mono" id="complexity-box" style="margin-bottom:6px;"></div>
+              <p style="margin:0; color:var(--text-muted);">
+                Con arreglo secuencial: <code>O(|V|²)</code> (óptimo para grafos densos). Con Min-Heap: <code>O(|E| log |V|)</code> (óptimo para grafos dispersos), equivalente en orden a Kruskal <code>O(|E| log |E|) = O(|E| log |V|)</code> porque <code>|E| ≤ |V|²</code>.
+              </p>
+              <p style="margin:6px 0 0; color:var(--text-muted);">
+                <strong>Desempate determinista:</strong> menor <code>Costo</code>, luego orden numérico/alfabético. En grafos conexos, cambiar el vértice inicial <code>s</code> produce siempre el <strong>mismo costo total del MST</strong>.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       3. DOCK INFERIOR FIJO (PULGAR)
+       ===================================================================== -->
+  <footer class="bottom-dock">
+    <div class="dock-inner">
+      <div class="dock-top">
+        <div class="chip-row" id="iter-chips"></div>
+        <label class="toggle-pill">
+          <input type="checkbox" id="chk-changes" />
+          <span>Solo cambios</span>
+        </label>
+      </div>
+      <div class="dock-slider-row">
+        <input type="range" class="step-slider" id="step-slider" min="0" max="0" value="0" />
+        <span class="step-counter" id="step-counter">0 / 0</span>
+      </div>
+      <div class="dock-buttons">
+        <button class="dock-btn" id="btn-prev" aria-label="Paso anterior">◀</button>
+        <button class="dock-btn primary" id="btn-play">▶ Play</button>
+        <button class="dock-btn" id="btn-next" aria-label="Paso siguiente">▶</button>
+        <button class="dock-btn mono" id="btn-speed">1x</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       4. MENÚ (BOTTOM SHEET EN MÓVIL / MODAL EN ESCRITORIO)
+       ====================================================================== -->
+  <div class="backdrop hidden" id="sheet-backdrop"></div>
+  <div class="sheet hidden" id="menu-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <strong style="font-size:15px;">Menú · Prim (AyED U6 - Clase 15)</strong>
+      <button class="btn-xs" id="btn-close-menu">Cerrar</button>
+    </div>
+    <div class="sheet-tabs">
+      <button class="tab-btn active" data-stab="ejemplos">Ejemplos</button>
+      <button class="tab-btn" data-stab="editor">Editor</button>
+      <button class="tab-btn" data-stab="diccionario">Diccionario</button>
+      <button class="tab-btn" data-stab="comparativa">Comparativa</button>
+    </div>
+
+    <!-- Sheet: Ejemplos -->
+    <div class="sheet-body" id="stab-ejemplos">
+      <div id="presets-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="preset-note-box" style="font-size:12px; padding:10px; border-radius:10px; background:var(--cyan-bg); color:var(--cyan-text);"></div>
+    </div>
+
+    <!-- Sheet: Editor -->
+    <div class="sheet-body hidden" id="stab-editor">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:end;">
+        <div class="field">
+          <label>Vértice inicial s</label>
+          <select id="ed-origin"></select>
+        </div>
+        <button class="dock-btn" id="ed-auto-layout" style="min-height:40px; font-size:12px;">Reordenar nodos</button>
+      </div>
+
+      <div style="display:flex; gap:6px; align-items:end;">
+        <div class="field" style="flex:1;">
+          <label>Nuevo vértice</label>
+          <input type="text" id="ed-new-node" maxlength="3" placeholder="Ej: 7 o G" />
+        </div>
+        <button class="dock-btn primary" id="ed-add-node" style="min-height:40px; padding:0 12px; font-size:12px;">+ Vértice</button>
+        <button class="dock-btn" id="ed-del-node" style="min-height:40px; padding:0 10px; font-size:12px;">Quitar último</button>
+      </div>
+
+      <div style="padding:10px; border-radius:12px; background:var(--bg-subtle); border:1px solid var(--border);">
+        <div style="font-size:11px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">Agregar / actualizar arista NO dirigida</div>
+        <div class="form-grid-3">
+          <div class="field"><label>Extremo u</label><select id="ed-u"></select></div>
+          <div class="field"><label>Extremo v</label><select id="ed-v"></select></div>
+          <div class="field"><label>Peso</label><input type="number" id="ed-w" value="10" /></div>
+        </div>
+        <button class="dock-btn primary" id="ed-save-edge" style="width:100%; margin-top:8px; min-height:40px; font-size:12px;">Guardar arista</button>
+        <div id="ed-error" class="hidden" style="color:var(--red); font-size:12px; font-weight:700; margin-top:6px;"></div>
+      </div>
+
+      <div>
+        <div style="font-size:11px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">Aristas actuales (tocá ✕ para quitar)</div>
+        <div id="ed-edges-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <button class="dock-btn" id="ed-reset-preset" style="width:100%; min-height:40px; font-size:12px;">↺ Restaurar ejemplo original</button>
+    </div>
+
+    <!-- Sheet: Diccionario -->
+    <div class="sheet-body hidden" id="stab-diccionario">
+      <div class="dict-grid">
+        <div class="dict-item"><strong class="mono">G = (V, E)</strong><p style="margin:4px 0 0; color:var(--text-muted);">Grafo no dirigido con vértices <code>V</code> y aristas <code>E</code>.</p></div>
+        <div class="dict-item"><strong class="mono">MST</strong><p style="margin:4px 0 0; color:var(--text-muted);">Árbol Abarcador de Costo Mínimo: conecta todos los vértices sin ciclos con peso total mínimo.</p></div>
+        <div class="dict-item"><strong class="mono">s</strong><p style="margin:4px 0 0; color:var(--text-muted);">Vértice desde donde empezamos a hacer crecer el árbol.</p></div>
+        <div class="dict-item"><strong class="mono">Costo[v]</strong><p style="margin:4px 0 0; color:var(--text-muted);">Menor peso de una <strong>sola arista</strong> que conecta a <code>v</code> con algún nodo ya en el árbol.</p></div>
+        <div class="dict-item"><strong class="mono">Previo[v]</strong><p style="margin:4px 0 0; color:var(--text-muted);">Qué nodo del árbol ofrece esa conexión más barata. <code>-</code> significa sin conexión.</p></div>
+        <div class="dict-item"><strong class="mono">Conoc</strong><p style="margin:4px 0 0; color:var(--text-muted);"><code>0</code> = afuera del árbol. <code>1</code> = ya incorporado al árbol.</p></div>
+        <div class="dict-item"><strong class="mono">c(v, w)</strong><p style="margin:4px 0 0; color:var(--text-muted);">Peso del puente directo entre <code>v</code> y <code>w</code>.</p></div>
+        <div class="dict-item"><strong class="mono">∞</strong><p style="margin:4px 0 0; color:var(--text-muted);">Todavía no conocemos ninguna arista que llegue a ese vértice desde el árbol.</p></div>
+      </div>
+    </div>
+
+    <!-- Sheet: Prim vs Dijkstra vs Kruskal -->
+    <div class="sheet-body hidden" id="stab-comparativa">
+      <div class="table-wrap">
+        <table class="ayed-table" style="font-size:11.5px;">
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th>Prim (C15)</th>
+              <th>Dijkstra (C14)</th>
+              <th>Kruskal (C15)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Objetivo</strong></td>
+              <td>Árbol MST (suma mínima de aristas)</td>
+              <td>Caminos mínimos desde <code>s</code></td>
+              <td>Árbol MST (global)</td>
+            </tr>
+            <tr>
+              <td><strong>Qué compara</strong></td>
+              <td class="mono">c(v, w)</td>
+              <td class="mono">D[v] + c(v, w)</td>
+              <td>Aristas ordenadas</td>
+            </tr>
+            <tr>
+              <td><strong>Pesos negativos</strong></td>
+              <td style="color:var(--emerald); font-weight:700;">Sí funciona</td>
+              <td style="color:var(--red); font-weight:700;">No garantiza</td>
+              <td style="color:var(--emerald); font-weight:700;">Sí funciona</td>
+            </tr>
+            <tr>
+              <td><strong>Estructura</strong></td>
+              <td>Min-Heap / arreglo</td>
+              <td>Min-Heap / arreglo</td>
+              <td>Min-Heap + Union-Find</td>
+            </tr>
+            <tr>
+              <td><strong>Complejidad</strong></td>
+              <td class="mono">O(|E| log |V|) o O(|V|²)</td>
+              <td class="mono">O(|E| log |V|) o O(|V|²)</td>
+              <td class="mono">O(|E| log |E|)</td>
+            </tr>
+            <tr>
+              <td><strong>Ideal para</strong></td>
+              <td>Grafos densos</td>
+              <td>Rutas desde un origen</td>
+              <td>Grafos dispersos</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       PSEUDOCÓDIGO OFICIAL NUMERADO (1)-(14) — CLASE 15 AyED UNLP
+       ===================================================================== */
+    const PSEUDO_LINES = [
+      { n: '', text: '<span class="fn">Prim</span>(G, w, s) {' },
+      { n: 1,  text: '  <span class="kw">para</span> cada vértice v ∈ V' },
+      { n: 2,  text: '      Costo[v] = ∞; Previo[v] = -; Conoc[v] = 0;' },
+      { n: 3,  text: '  Costo[s] = 0;' },
+      { n: 4,  text: '  <span class="kw">para</span> cada vértice v ∈ V {' },
+      { n: 5,  text: '      v = vérticeDesconocidoMenorCosto;' },
+      { n: 6,  text: '      <span class="kw">si</span> (Costo[v] == ∞) detener; <span class="cm">// no conexo</span>' },
+      { n: 7,  text: '      Marcar v como conocido (Conoc[v] = 1);' },
+      { n: 8,  text: '      <span class="kw">si</span> (Previo[v] ≠ -) agregar arista (Previo[v], v) al árbol;' },
+      { n: 9,  text: '      <span class="kw">para</span> cada vértice w ∈ V adyacente a v {' },
+      { n: 10, text: '          <span class="kw">si</span> (w no está conocido)' },
+      { n: 11, text: '              <span class="kw">si</span> (Costo[w] > c(v, w)) {' },
+      { n: 12, text: '                  Costo[w] = c(v, w);' },
+      { n: 13, text: '                  Previo[w] = v;' },
+      { n: 14, text: '              }' },
+      { n: '', text: '      }' },
+      { n: '', text: '  }' },
+      { n: '', text: '}' }
+    ];
+
+    /* =====================================================================
+       4 PRESETS VERIFICADOS MATEMÁTICAMENTE
+       ===================================================================== */
+    const PRESETS = {
+      clase15: {
+        name: 'Clase 15: Ejemplo Oficial',
+        desc: '6 vértices, 10 aristas no dirigidas (AyED UNLP). MST = 105.',
+        note: 'MST esperado desde 1: (1,2)[10], (2,6)[25], (6,3)[15], (6,4)[20], (3,5)[35]. Costo total = 105.',
+        origin: '1',
+        nodes: [
+          { id: '1', x: 80, y: 165 },
+          { id: '2', x: 215, y: 58 },
+          { id: '3', x: 410, y: 95 },
+          { id: '4', x: 160, y: 295 },
+          { id: '5', x: 400, y: 280 },
+          { id: '6', x: 250, y: 185 }
+        ],
+        edges: [
+          { u: '1', v: '2', w: 10 },
+          { u: '3', v: '6', w: 15 },
+          { u: '4', v: '6', w: 20 },
+          { u: '2', v: '6', w: 25 },
+          { u: '1', v: '4', w: 30 },
+          { u: '5', v: '3', w: 35 },
+          { u: '5', v: '2', w: 40 },
+          { u: '1', v: '5', w: 45 },
+          { u: '2', v: '3', w: 50 },
+          { u: '5', v: '6', w: 55 }
+        ]
+      },
+      primVsDijkstra: {
+        name: 'Prim vs. Dijkstra',
+        desc: '6 vértices (A–F). MST = 15 vs árbol de caminos SPT = 22.',
+        note: 'Compará en la pestaña "MST / Comp." por qué ambos algoritmos producen árboles distintos.',
+        origin: 'A',
+        nodes: [
+          { id: 'A', x: 70, y: 170 },
+          { id: 'B', x: 190, y: 75 },
+          { id: 'C', x: 190, y: 265 },
+          { id: 'D', x: 325, y: 90 },
+          { id: 'E', x: 325, y: 260 },
+          { id: 'F', x: 430, y: 170 }
+        ],
+        edges: [
+          { u: 'A', v: 'B', w: 4 },
+          { u: 'A', v: 'C', w: 5 },
+          { u: 'B', v: 'C', w: 2 },
+          { u: 'B', v: 'D', w: 5 },
+          { u: 'C', v: 'D', w: 4 },
+          { u: 'C', v: 'E', w: 6 },
+          { u: 'D', v: 'F', w: 2 },
+          { u: 'E', v: 'F', w: 3 }
+        ]
+      },
+      negativos: {
+        name: 'Con Pesos Negativos',
+        desc: '5 vértices (A–E) con aristas negativas. MST = -3.',
+        note: 'Prim funciona correctamente con pesos negativos porque evalúa cada arista individualmente sin acumular caminos.',
+        origin: 'A',
+        nodes: [
+          { id: 'A', x: 70, y: 170 },
+          { id: 'B', x: 210, y: 70 },
+          { id: 'C', x: 210, y: 270 },
+          { id: 'D', x: 340, y: 170 },
+          { id: 'E', x: 435, y: 170 }
+        ],
+        edges: [
+          { u: 'A', v: 'B', w: 3 },
+          { u: 'A', v: 'C', w: 2 },
+          { u: 'B', v: 'C', w: -4 },
+          { u: 'B', v: 'D', w: 5 },
+          { u: 'C', v: 'D', w: 1 },
+          { u: 'C', v: 'E', w: 6 },
+          { u: 'D', v: 'E', w: -2 }
+        ]
+      },
+      noConexo: {
+        name: 'Grafo No Conexo',
+        desc: '6 vértices en 2 componentes. MST parcial = 6.',
+        note: 'Al no quedar vértices con Costo < ∞, Prim se detiene y alerta que el grafo es no conexo.',
+        origin: '1',
+        nodes: [
+          { id: '1', x: 80, y: 95 },
+          { id: '2', x: 230, y: 85 },
+          { id: '3', x: 105, y: 255 },
+          { id: '4', x: 245, y: 250 },
+          { id: '5', x: 395, y: 105 },
+          { id: '6', x: 395, y: 240 }
+        ],
+        edges: [
+          { u: '1', v: '2', w: 4 },
+          { u: '1', v: '3', w: 2 },
+          { u: '2', v: '3', w: 1 },
+          { u: '2', v: '4', w: 5 },
+          { u: '3', v: '4', w: 3 },
+          { u: '5', v: '6', w: 7 }
+        ]
+      }
+    };
+
+    const SPEEDS = [
+      { label: '0.5x', ms: 1850 },
+      { label: '1x', ms: 1050 },
+      { label: '2x', ms: 480 }
+    ];
+
+    const GRAPH_SIZES = [
+      { cls: 'size-compact', label: 'Compacto' },
+      { cls: 'size-normal', label: 'Normal' },
+      { cls: 'size-large', label: 'Grande' }
+    ];
+
+    /* =====================================================================
+       ESTADO GLOBAL
+       ===================================================================== */
+    const state = {
+      presetKey: 'clase15',
+      origin: '1',
+      nodes: [],
+      edges: [],
+      steps: [],
+      filteredSteps: [],
+      currentIndex: 0,
+      onlyChanges: false,
+      tableFilter: 'all',
+      isPlaying: false,
+      playTimer: null,
+      speedIdx: 1,
+      graphSizeIdx: 1,
+      activeTab: 'tabla',
+      disconnected: false,
+      unreachableNodes: [],
+      mstEdgesFinal: [],
+      mstTotalFinal: 0,
+      dijkstraCmp: null
+    };
+
+    const INF = Infinity;
+    const fmt = v => (v === INF ? '∞' : String(v));
+    const cmpIds = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+    const edgeKey = (a, b) => (cmpIds(a, b) <= 0 ? `${a}--${b}` : `${b}--${a}`);
+
+    /* =====================================================================
+       CONSTRUCCIÓN DE ADYACENCIA (NO DIRIGIDA)
+       ===================================================================== */
+    function buildAdj() {
+      const adj = {};
+      state.nodes.forEach(n => { adj[n.id] = []; });
+      state.edges.forEach(e => {
+        if (adj[e.u]) adj[e.u].push({ to: e.v, w: e.w });
+        if (adj[e.v]) adj[e.v].push({ to: e.u, w: e.w });
+      });
+      Object.keys(adj).forEach(k => adj[k].sort((a, b) => cmpIds(a.to, b.to)));
+      return adj;
+    }
+
+    /* =====================================================================
+       DIJKSTRA PARA COMPARATIVA EN VIVO
+       ===================================================================== */
+    function computeDijkstraCompare() {
+      if (state.edges.some(e => e.w < 0)) {
+        return { hasNegative: true };
+      }
+      const adj = buildAdj();
+      const ids = state.nodes.map(n => n.id);
+      const D = {};
+      const P = {};
+      const vis = {};
+      ids.forEach(id => { D[id] = INF; P[id] = '-'; vis[id] = false; });
+      D[state.origin] = 0;
+
+      for (let i = 0; i < ids.length; i++) {
+        let u = null, best = INF;
+        for (const id of ids) {
+          if (!vis[id] && D[id] < best) { best = D[id]; u = id; }
+        }
+        if (!u) break;
+        vis[u] = true;
+        for (const ed of adj[u]) {
+          if (!vis[ed.to] && D[u] + ed.w < D[ed.to]) {
+            D[ed.to] = D[u] + ed.w;
+            P[ed.to] = u;
+          }
+        }
+      }
+
+      const sptEdges = [];
+      let total = 0;
+      const edgeSet = new Set();
+      ids.forEach(id => {
+        if (P[id] !== '-') {
+          const e = state.edges.find(x => (x.u === P[id] && x.v === id) || (x.v === P[id] && x.u === id));
+          const wt = e ? e.w : 0;
+          sptEdges.push({ u: P[id], v: id, w: wt });
+          total += wt;
+          edgeSet.add(edgeKey(P[id], id));
+        }
+      });
+
+      return { hasNegative: false, D, P, sptEdges, total, edgeSet };
+    }
+
+    /* =====================================================================
+       MOTOR PASO A PASO DE PRIM (CLASE 15 + MIN-HEAP LAZY)
+       ===================================================================== */
+    function computePrimSteps() {
+      const ids = state.nodes.map(n => n.id);
+      const adj = buildAdj();
+
+      const Costo = {};
+      const Previo = {};
+      const Conoc = {};
+      const iterOrder = {};
+      const histC = {};
+      const histP = {};
+      ids.forEach(id => {
+        Costo[id] = INF;
+        Previo[id] = '-';
+        Conoc[id] = 0;
+        iterOrder[id] = null;
+        histC[id] = ['∞'];
+        histP[id] = ['-'];
+      });
+      Costo[state.origin] = 0;
+      histC[state.origin] = ['∞', '0'];
+
+      const mstEdges = [];
+      let mstTotal = 0;
+      let heap = [{ cost: 0, v: state.origin, from: '-', stale: false, isNew: true, extracted: false }];
+      const steps = [];
+      let seq = 0;
+      let disconnected = false;
+
+      const snap = (extra) => ({
+        Costo: { ...Costo },
+        Previo: { ...Previo },
+        Conoc: { ...Conoc },
+        iterOrder: { ...iterOrder },
+        histC: Object.fromEntries(ids.map(id => [id, [...histC[id]]])),
+        histP: Object.fromEntries(ids.map(id => [id, [...histP[id]]])),
+        mstEdges: mstEdges.map(e => ({ ...e })),
+        mstTotal,
+        heap: heap.map(h => ({ ...h })),
+        ...extra
+      });
+
+      // Paso 0: Inicialización
+      steps.push(snap({
+        type: 'init',
+        v: null, w: null, edgeW: null,
+        activeLines: [1, 2, 3],
+        badge: 'Inicialización',
+        badgeCls: 'badge-init',
+        formal: `Costo[v] = ∞; Previo[v] = -; Conoc[v] = 0;\nCosto[${state.origin}] = 0;`,
+        summaryFormula: `Costo[${state.origin}] = 0 · Resto = ∞ · Previo = -`,
+        summaryText: `Arrancamos desde ${state.origin}. Nadie pertenece aún al árbol.`,
+        colloquial: `Preparamos la tabla antes de empezar: ponemos todos los vértices con costo <strong>∞</strong>, sin conexión previa (<code>-</code>) y fuera del árbol (<code>Conoc = 0</code>). Solo el vértice inicial <strong>${state.origin}</strong> arranca con costo <strong>0</strong>.`,
+        lineExplain: 'Líneas (1)–(3): se inicializan los arreglos Costo, Previo y Conoc, y se fija el origen s con costo 0.',
+        isChange: true
+      }));
+
+      for (let stepIter = 0; stepIter < ids.length; stepIter++) {
+        heap.forEach(h => { h.isNew = false; h.extracted = false; });
+
+        // Selección determinista: menor Costo, luego orden numérico/alfabético
+        let v = null, minC = INF;
+        const sortedIds = [...ids].sort(cmpIds);
+        for (const id of sortedIds) {
+          if (Conoc[id] === 0 && Costo[id] < minC) {
+            minC = Costo[id];
+            v = id;
+          }
+        }
+
+        if (v === null) {
+          disconnected = true;
+          const unreachable = ids.filter(id => Conoc[id] === 0);
+          steps.push(snap({
+            type: 'stop',
+            v: null, w: null, edgeW: null,
+            activeLines: [5, 6],
+            badge: 'No conexo (detiene)',
+            badgeCls: 'badge-red',
+            formal: `Costo[v] == ∞  →  detener (quedan ${unreachable.join(', ')})`,
+            summaryFormula: 'Mínimo restante = ∞ · Algoritmo detenido',
+            summaryText: `No hay aristas que crucen hacia ${unreachable.join(', ')}. El grafo es no conexo.`,
+            colloquial: `Ya no queda ninguna arista que conecte el árbol con los vértices que siguen afuera (<strong>${unreachable.join(', ')}</strong>). Por eso sus costos siguen en <strong>∞</strong> y el algoritmo se detiene devolviendo el árbol de la componente de <strong>${state.origin}</strong>.`,
+            lineExplain: 'Línea (6): si el menor costo entre los desconocidos es ∞, el grafo es no conexo y se detiene.',
+            isChange: true
+          }));
+          break;
+        }
+
+        // Actualizar heap lazy al extraer v
+        heap = heap.filter(h => {
+          if (h.v === v && h.cost === Costo[v] && h.from === Previo[v] && !h.stale) return false;
+          if (h.v === v) h.stale = true;
+          return true;
+        });
+
+        seq++;
+        Conoc[v] = 1;
+        iterOrder[v] = seq;
+
+        let addedEdge = null;
+        if (Previo[v] !== '-') {
+          addedEdge = { u: Previo[v], v, w: Costo[v] };
+          mstEdges.push(addedEdge);
+          mstTotal += Costo[v];
+        }
+
+        steps.push(snap({
+          type: 'select',
+          v, w: null, edgeW: addedEdge ? addedEdge.w : null,
+          activeLines: addedEdge ? [4, 5, 7, 8] : [4, 5, 7],
+          badge: `It. ${seq} · Elige ${v}`,
+          badgeCls: 'badge-amber',
+          formal: addedEdge
+            ? `v = ${v} (Costo[${v}] = ${fmt(Costo[v])}); Conoc[${v}] = 1;\nMST ← (${addedEdge.u}, ${addedEdge.v}) [peso ${addedEdge.w}]`
+            : `v = ${v} (Costo[${v}] = 0); Conoc[${v}] = 1; (raíz del árbol)`,
+          summaryFormula: addedEdge
+            ? `It. ${seq}: entra (${addedEdge.u}, ${addedEdge.v}) [${addedEdge.w}] · MST = ${mstTotal}`
+            : `It. ${seq}: entra raíz ${v} (Costo = 0)`,
+          summaryText: addedEdge
+            ? `Elegimos la arista más barata que cruza el corte: (${addedEdge.u}, ${addedEdge.v}) de peso ${addedEdge.w}.`
+            : `Incorporamos el vértice inicial ${v} como raíz del árbol.`,
+          colloquial: addedEdge
+            ? `De todas las conexiones que cruzan entre el árbol y los vértices que todavía están afuera, la más barata es <strong>(${addedEdge.u}, ${addedEdge.v})</strong> con costo <strong>${addedEdge.w}</strong>. Incorporamos <strong>${v}</strong> al árbol sin formar ciclos.`
+            : `En la primera iteración incorporamos el vértice inicial <strong>${v}</strong> como raíz del árbol. Aún no sumamos aristas.`,
+          lineExplain: 'Líneas (5), (7) y (8): se extrae el vértice desconocido de menor Costo, se marca como conocido y se agrega su arista al MST.',
+          isChange: true
+        }));
+
+        // Evaluar adyacentes w de v
+        for (const ed of adj[v]) {
+          heap.forEach(h => { h.isNew = false; });
+          const w = ed.to;
+          const cw = ed.w;
+
+          if (Conoc[w] === 1) {
+            steps.push(snap({
+              type: 'skip',
+              v, w, edgeW: cw,
+              curCost: Costo[w],
+              activeLines: [9, 10],
+              badge: 'Descarta (ciclo)',
+              badgeCls: 'badge-muted',
+              formal: `w = ${w} ya tiene Conoc[${w}] = 1  →  descartar (${v}, ${w})`,
+              summaryFormula: `(${v}, ${w}) [${cw}] descartada: ${w} ya está en el árbol`,
+              summaryText: `Tanto ${v} como ${w} ya pertenecen al MST; agregarla cerraría un ciclo.`,
+              colloquial: `Miramos el puente <strong>(${v}, ${w})</strong> de peso <strong>${cw}</strong>, pero <strong>${w}</strong> ya está dentro del árbol. Si agregáramos esta arista formaríamos un <strong>ciclo</strong>, así que la descartamos.`,
+              lineExplain: 'Línea (10): como w ya está conocido (Conoc = 1), se omite para mantener la propiedad de árbol.',
+              isChange: false
+            }));
+          } else if (Costo[w] > cw) {
+            const oldC = Costo[w];
+            const oldP = Previo[w];
+            Costo[w] = cw;
+            Previo[w] = v;
+            histC[w].push(String(cw));
+            histP[w].push(v);
+
+            // Variante lazy: tachar previas de w e insertar nueva tupla
+            heap.forEach(h => { if (h.v === w) h.stale = true; });
+            heap.push({ cost: cw, v: w, from: v, stale: false, isNew: true, extracted: false });
+            heap.sort((a, b) => a.cost - b.cost || cmpIds(a.v, b.v));
+
+            steps.push(snap({
+              type: 'update',
+              v, w, edgeW: cw,
+              curCost: oldC,
+              activeLines: [9, 10, 11, 12, 13],
+              badge: 'Actualiza frontera',
+              badgeCls: 'badge-blue',
+              formal: `Costo[${w}] > c(${v}, ${w}) → ${fmt(oldC)} > ${cw} ✓\nCosto[${w}] = ${cw}; Previo[${w}] = ${v};`,
+              summaryFormula: `Costo[${w}]: ${fmt(oldC)} > c(${v},${w})=${cw} ✓ → Previo[${w}]=${v}`,
+              summaryText: `¡Mejor conexión hacia ${w}! Ahora conviene conectarlo desde ${v} (costo ${cw}).`,
+              colloquial: oldC === INF
+                ? `Descubrimos la primera conexión hacia <strong>${w}</strong>: desde <strong>${v}</strong> con costo <strong>${cw}</strong>. Actualizamos <strong>Costo[${w}] = ${cw}</strong> y <strong>Previo[${w}] = ${v}</strong>.`
+                : `¿El puente directo desde <strong>${v}</strong> hasta <strong>${w}</strong> (costo <strong>${cw}</strong>) es más barato que la mejor conexión que conocíamos hacia <strong>${w}</strong> (costo <strong>${fmt(oldC)}</strong> desde <strong>${oldP}</strong>)? Sí, <strong>${cw}</strong> es menor que <strong>${fmt(oldC)}</strong>: ahora nos conviene conectar <strong>${w}</strong> a través de <strong>${v}</strong>.`,
+              lineExplain: 'Líneas (11)–(13): la arista directa mejora el costo de w; se actualizan Costo[w] y Previo[w] y se inserta en la Min-Heap.',
+              isChange: true
+            }));
+          } else {
+            steps.push(snap({
+              type: 'nomove',
+              v, w, edgeW: cw,
+              curCost: Costo[w],
+              activeLines: [9, 10, 11],
+              badge: 'No mejora',
+              badgeCls: 'badge-red',
+              formal: `Costo[${w}] > c(${v}, ${w}) → ${fmt(Costo[w])} ≤ ${cw} ✗  (sin cambios)`,
+              summaryFormula: `Costo[${w}]=${fmt(Costo[w])} ≤ c(${v},${w})=${cw} ✗`,
+              summaryText: `La conexión directa (${v}, ${w}) cuesta ${cw}, no mejora ${fmt(Costo[w])}.`,
+              colloquial: `Probamos conectar <strong>${w}</strong> desde <strong>${v}</strong> (costo <strong>${cw}</strong>), pero ya teníamos una conexión igual o más barata desde <strong>${Previo[w]}</strong> con costo <strong>${fmt(Costo[w])}</strong>. No cambiamos nada.`,
+              lineExplain: 'Línea (11): Costo[w] ≤ c(v, w); se conserva la conexión anterior.',
+              isChange: false
+            }));
+          }
+        }
+      }
+
+      const unreachableNodes = ids.filter(id => Conoc[id] === 0);
+      if (!disconnected) {
+        steps.push(snap({
+          type: 'done',
+          v: null, w: null, edgeW: null,
+          activeLines: [],
+          badge: 'Finalizado',
+          badgeCls: 'badge-emerald',
+          formal: `MST completado: ${mstEdges.length} aristas (|V| - 1 = ${ids.length - 1})\nCosto total = ${mstTotal}`,
+          summaryFormula: `MST completo: ${mstEdges.length} aristas · Costo total = ${mstTotal}`,
+          summaryText: `Todos los vértices están conectados sin ciclos con el menor costo posible (${mstTotal}).`,
+          colloquial: `¡Listo! Conectamos los <strong>${ids.length}</strong> vértices usando <strong>${mstEdges.length}</strong> aristas (<code>|V| - 1</code>) sin ningún ciclo, con un costo total mínimo de <strong>${mstTotal}</strong>.`,
+          lineExplain: 'Algoritmo terminado. Revisá la pestaña MST / Comp. para ver el resumen completo.',
+          isChange: true
+        }));
+      }
+
+      return { steps, disconnected, unreachableNodes, mstEdgesFinal: mstEdges, mstTotalFinal: mstTotal };
+    }
+
+    /* =====================================================================
+       RENDER DEL GRAFO SVG INTERACTIVO
+       ===================================================================== */
+    function renderGraph(step) {
+      const svg = document.getElementById('graph-svg');
+      const isDark = document.documentElement.classList.contains('dark');
+      const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+      const cAmber = cssVar('--amber');
+      const cBlue = cssVar('--blue');
+      const cEmerald = cssVar('--emerald');
+      const cCyan = cssVar('--cyan');
+      const cRed = cssVar('--red');
+      const cMuted = isDark ? '#475569' : '#94a3b8';
+
+      const pos = {};
+      state.nodes.forEach(n => { pos[n.id] = n; });
+
+      const mstSet = new Set(step.mstEdges.map(e => edgeKey(e.u, e.v)));
+      const frontierSet = new Set();
+      state.nodes.forEach(n => {
+        if (step.Conoc[n.id] === 0 && step.Previo[n.id] !== '-') {
+          frontierSet.add(edgeKey(step.Previo[n.id], n.id));
+        }
+      });
+
+      let html = '';
+
+      // Aristas
+      state.edges.forEach((e, idx) => {
+        const p1 = pos[e.u], p2 = pos[e.v];
+        if (!p1 || !p2) return;
+        const ek = edgeKey(e.u, e.v);
+        const isCurrentEval = step.v && step.w && edgeKey(step.v, step.w) === ek;
+        const isJustAdded = step.type === 'select' && step.v && step.Previo[step.v] !== '-' && edgeKey(step.Previo[step.v], step.v) === ek;
+        const isMst = mstSet.has(ek);
+        const isFrontier = frontierSet.has(ek);
+        const bothKnown = step.Conoc[e.u] === 1 && step.Conoc[e.v] === 1;
+
+        let stroke = cMuted;
+        let sw = 2;
+        let dash = '';
+        let opacity = 0.7;
+        let pBg = isDark ? '#0f172a' : '#ffffff';
+        let pBd = isDark ? '#334155' : '#cbd5e1';
+        let pTx = isDark ? '#e2e8f0' : '#0f172a';
+
+        if (isJustAdded) {
+          stroke = cAmber; sw = 4.2; opacity = 1;
+          pBg = cssVar('--amber-bg'); pBd = cAmber; pTx = cssVar('--amber-text');
+        } else if (isCurrentEval) {
+          if (step.type === 'update') {
+            stroke = cBlue; sw = 3.8; opacity = 1;
+            pBg = cssVar('--blue-bg'); pBd = cBlue; pTx = cssVar('--blue-text');
+          } else if (step.type === 'nomove') {
+            stroke = cRed; sw = 3.2; dash = '5,4'; opacity = 1;
+            pBg = cssVar('--red-bg'); pBd = cRed; pTx = cssVar('--red-text');
+          } else if (step.type === 'skip') {
+            stroke = cMuted; sw = 2.4; dash = '4,4'; opacity = 0.6;
+          }
+        } else if (isMst) {
+          stroke = cEmerald; sw = 3.6; opacity = 1;
+          pBg = cssVar('--emerald-bg'); pBd = cEmerald; pTx = cssVar('--emerald-text');
+        } else if (isFrontier) {
+          stroke = cCyan; sw = 2.5; dash = '6,4'; opacity = 0.95;
+          pBg = cssVar('--cyan-bg'); pBd = cCyan; pTx = cssVar('--cyan-text');
+        } else if (bothKnown) {
+          stroke = cMuted; sw = 1.6; dash = '3,4'; opacity = 0.42;
+        }
+
+        // Desplazamiento alternado de etiquetas para evitar superposición en cruces internos
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const t = (idx % 2 === 0 ? 0.43 : 0.57);
+        const lx = p1.x + dx * t;
+        const ly = p1.y + dy * t;
+
+        html += `
+          <g>
+            <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${opacity}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/>
+            <rect x="${lx - 13}" y="${ly - 10}" width="26" height="20" rx="6" fill="${pBg}" stroke="${pBd}" stroke-width="1.4"/>
+            <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="800" fill="${pTx}">${e.w}</text>
+          </g>
+        `;
+      });
+
+      // Nodos
+      state.nodes.forEach(n => {
+        const isV = step.v === n.id;
+        const isW = step.w === n.id;
+        const isKnown = step.Conoc[n.id] === 1;
+        const isOrigin = n.id === state.origin;
+
+        let fill = isDark ? '#1e293b' : '#ffffff';
+        let stroke = isDark ? '#64748b' : '#475569';
+        let tx = isDark ? '#f8fafc' : '#0f172a';
+        let sw = 2.4;
+
+        if (isV) {
+          fill = cssVar('--amber-bg'); stroke = cAmber; tx = cssVar('--amber-text'); sw = 3.5;
+        } else if (isW && step.type === 'update') {
+          fill = cssVar('--blue-bg'); stroke = cBlue; tx = cssVar('--blue-text'); sw = 3.4;
+        } else if (isW && step.type === 'nomove') {
+          fill = cssVar('--red-bg'); stroke = cRed; tx = cssVar('--red-text'); sw = 3.2;
+        } else if (isKnown) {
+          fill = cssVar('--emerald-bg'); stroke = cEmerald; tx = cssVar('--emerald-text'); sw = 2.9;
+        } else if (step.Previo[n.id] !== '-') {
+          stroke = cCyan; sw = 2.6;
+        } else if (isOrigin) {
+          stroke = cssVar('--indigo'); sw = 2.8;
+        }
+
+        const cStr = fmt(step.Costo[n.id]);
+        const ord = step.iterOrder[n.id];
+
+        html += `
+          <g class="node-group" data-node="${n.id}" transform="translate(${n.x}, ${n.y})">
+            <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+            <text y="5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14" font-weight="800" fill="${tx}">${n.id}</text>
+            ${ord ? `<circle cx="15" cy="-15" r="9" fill="${cEmerald}"/><text x="15" y="-11.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">#${ord}</text>` : ''}
+            <rect x="-20" y="23" width="40" height="15" rx="5" fill="${isDark ? '#0f172a' : '#f8fafc'}" stroke="${stroke}" stroke-width="1"/>
+            <text y="34" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" font-weight="700" fill="${tx}">${cStr}</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = html;
+      attachNodeDragAndClick(svg);
+    }
+
+    function attachNodeDragAndClick(svg) {
+      let dragging = null;
+      let moved = false;
+      const toSvg = (evt) => {
+        const pt = svg.createSVGPoint();
+        pt.x = evt.clientX; pt.y = evt.clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+      };
+
+      svg.querySelectorAll('.node-group').forEach(g => {
+        g.addEventListener('pointerdown', evt => {
+          evt.stopPropagation();
+          dragging = state.nodes.find(n => n.id === g.dataset.node);
+          moved = false;
+          g.setPointerCapture(evt.pointerId);
+        });
+        g.addEventListener('pointermove', evt => {
+          if (!dragging) return;
+          const p = toSvg(evt);
+          dragging.x = Math.max(28, Math.min(462, p.x));
+          dragging.y = Math.max(28, Math.min(298, p.y));
+          moved = true;
+          renderGraph(state.filteredSteps[state.currentIndex]);
+        });
+        g.addEventListener('pointerup', () => {
+          if (dragging && !moved && state.currentIndex === 0 && dragging.id !== state.origin) {
+            state.origin = dragging.id;
+            recompute();
+          }
+          dragging = null;
+        });
+        g.addEventListener('pointercancel', () => { dragging = null; });
+      });
+    }
+
+    /* =====================================================================
+       RENDERIZADO DEL PASO ACTUAL
+       ===================================================================== */
+    function renderStep() {
+      const total = state.filteredSteps.length;
+      if (!total) return;
+      state.currentIndex = Math.max(0, Math.min(state.currentIndex, total - 1));
+      const step = state.filteredSteps[state.currentIndex];
+
+      // Barra superior
+      document.getElementById('header-step-badge').textContent = `Paso ${state.currentIndex}/${total - 1}`;
+      document.getElementById('graph-meta').textContent = `|V|=${state.nodes.length} · |E|=${state.edges.length}`;
+
+      // Tira resumen
+      document.getElementById('summary-formula').textContent = step.summaryFormula;
+      document.getElementById('summary-text').textContent = step.summaryText;
+      const sBadge = document.getElementById('summary-badge');
+      sBadge.textContent = step.badge;
+      sBadge.className = `badge ${step.badgeCls}`;
+
+      const mstStrip = document.getElementById('mst-strip');
+      if (!step.mstEdges.length) {
+        mstStrip.innerHTML = `<span style="font-weight:700; color:var(--text-muted); flex-shrink:0;">MST actual:</span><span class="mono" style="color:var(--text-muted);">vacío (costo = 0)</span>`;
+      } else {
+        mstStrip.innerHTML = `<span style="font-weight:700; color:var(--text-muted); flex-shrink:0;">MST (${step.mstTotal}):</span>` +
+          step.mstEdges.map(e => `<span class="mst-edge-pill">(${e.u},${e.v})[${e.w}]</span>`).join('');
+      }
+
+      // Tabla oficial de Prim con filtros
+      renderTable(step);
+
+      // Panel Detalle
+      document.getElementById('cmp-cur').textContent = step.curCost !== undefined ? fmt(step.curCost) : '—';
+      document.getElementById('cmp-cur-sub').textContent = step.w ? `Costo[${step.w}]` : 'Costo[w]';
+      document.getElementById('cmp-edge').textContent = step.edgeW !== null ? step.edgeW : '—';
+      document.getElementById('cmp-edge-sub').textContent = step.v && step.w ? `c(${step.v}, ${step.w})` : 'Arista directa';
+      document.getElementById('detail-formal').innerHTML = step.formal.replace(/\n/g, '<br>');
+      document.getElementById('detail-colloquial').innerHTML = step.colloquial;
+      document.getElementById('detail-extra').textContent = `Aristas en el MST hasta este paso: ${step.mstEdges.length} · Suma parcial: ${step.mstTotal}`;
+
+      // Pseudocódigo
+      document.getElementById('code-vars').textContent = `v=${step.v ?? '-'} · w=${step.w ?? '-'}`;
+      document.getElementById('code-active-tag').textContent = step.activeLines.length ? `Líneas ${step.activeLines.join(', ')}` : 'Fin';
+      document.getElementById('code-line-translation').textContent = step.lineExplain;
+      document.getElementById('pseudo-block').innerHTML = PSEUDO_LINES.map(l => {
+        const isAct = l.n !== '' && step.activeLines.includes(l.n);
+        const cls = isAct ? (step.type === 'nomove' || step.type === 'stop' ? 'code-line active-no' : 'code-line active') : 'code-line';
+        return `<div class="${cls}"><span class="ln">${l.n !== '' ? `(${l.n})` : ''}</span><span>${l.text}</span></div>`;
+      }).join('');
+
+      // Heap (lazy)
+      renderHeap(step);
+
+      // Dock inferior
+      const slider = document.getElementById('step-slider');
+      slider.max = Math.max(0, total - 1);
+      slider.value = state.currentIndex;
+      document.getElementById('step-counter').textContent = `${state.currentIndex} / ${total - 1}`;
+      document.getElementById('btn-prev').disabled = state.currentIndex === 0;
+      document.getElementById('btn-next').disabled = state.currentIndex === total - 1;
+
+      document.querySelectorAll('#iter-chips .chip').forEach(ch => {
+        ch.classList.toggle('active', Number(ch.dataset.step) === state.currentIndex);
+      });
+
+      renderGraph(step);
+    }
+
+    function renderTable(step) {
+      const tbody = document.querySelector('#prim-table tbody');
+      let rows = state.nodes.map(n => n.id);
+      if (state.tableFilter === 'frontier') {
+        rows = rows.filter(id => step.Conoc[id] === 0 && step.Previo[id] !== '-');
+      } else if (state.tableFilter === 'changed') {
+        rows = rows.filter(id => step.histC[id].length > 1 || step.Conoc[id] === 1);
+      }
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); padding:14px;">No hay filas para el filtro seleccionado en este paso.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(id => {
+        let cls = '';
+        if (step.v === id) cls = 'row-v';
+        else if (step.w === id && step.type === 'update') cls = 'row-w';
+        else if (step.w === id && step.type === 'nomove') cls = 'row-no';
+        else if (step.Conoc[id] === 1) cls = 'row-in';
+
+        const hc = step.histC[id];
+        const hp = step.histP[id];
+        const cHtml = hc.slice(0, -1).map(x => `<span class="hist-old">${x}</span>`).join('') + `<span class="hist-cur">${hc[hc.length - 1]}</span>`;
+        const pHtml = hp.slice(0, -1).map(x => `<span class="hist-old">${x}</span>`).join('') + `<span class="hist-cur">${hp[hp.length - 1]}</span>`;
+        const ord = step.iterOrder[id] ? `It. ${step.iterOrder[id]}` : '—';
+        const c = step.Conoc[id];
+
+        return `
+          <tr class="${cls}">
+            <td>${ord}</td>
+            <td><strong>${id}</strong>${id === state.origin ? ' <span style="font-size:10px;opacity:.7">(s)</span>' : ''}</td>
+            <td>${cHtml}</td>
+            <td>${pHtml}</td>
+            <td><span class="conoc-pill conoc-${c}">${c}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHeap(step) {
+      document.getElementById('heap-count').textContent = `${step.heap.length} entradas`;
+      const container = document.getElementById('heap-list');
+      if (!step.heap.length) {
+        container.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:8px;">Cola de prioridad vacía.</div>`;
+        return;
+      }
+      const firstActive = step.heap.findIndex(h => !h.stale && step.Conoc[h.v] === 0);
+      container.innerHTML = step.heap.map((h, i) => {
+        const isStale = h.stale || step.Conoc[h.v] === 1;
+        const cls = isStale ? 'heap-row stale' : (h.isNew ? 'heap-row new' : (i === firstActive ? 'heap-row top' : 'heap-row'));
+        const tag = isStale ? 'obsoleta' : (i === firstActive ? 'mínimo' : (h.isNew ? 'nueva' : 'activa'));
+        return `
+          <div class="${cls}">
+            <span>(Costo: ${h.cost}, v: ${h.v}, desde: ${h.from})</span>
+            <span style="font-size:10.5px; opacity:0.8;">${tag}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMstTab() {
+      document.getElementById('mst-total-badge').textContent = `Total = ${state.mstTotalFinal}`;
+      document.getElementById('cmp-origin-lbl').textContent = state.origin;
+
+      const alertEl = document.getElementById('mst-connectivity-alert');
+      if (state.disconnected) {
+        alertEl.innerHTML = `
+          <div class="alert-box">
+            <strong>⚠ Grafo no conexo:</strong> el árbol solo abarca la componente conexa del vértice <code>${state.origin}</code> (${state.mstEdgesFinal.length} aristas). Quedaron inalcanzables (<code>Costo = ∞</code>): <strong>${state.unreachableNodes.join(', ')}</strong>.
+          </div>
+        `;
+      } else {
+        alertEl.innerHTML = `
+          <div class="ok-box">
+            <strong>✓ Propiedad de árbol verificada:</strong> ${state.mstEdgesFinal.length} aristas = <code>|V| - 1</code> (${state.nodes.length - 1}). Todos los vértices conectados sin ciclos.
+          </div>
+        `;
+      }
+
+      const tbody = document.querySelector('#mst-edges-table tbody');
+      let acc = 0;
+      tbody.innerHTML = state.mstEdgesFinal.map((e, i) => {
+        acc += e.w;
+        return `<tr><td>${i + 1}</td><td><strong>(${e.u}, ${e.v})</strong></td><td>${e.w}</td><td>${acc}</td></tr>`;
+      }).join('') || `<tr><td colspan="4" style="color:var(--text-muted); padding:10px;">Sin aristas</td></tr>`;
+
+      const cmpBox = document.getElementById('prim-vs-dijkstra-box');
+      if (state.dijkstraCmp && state.dijkstraCmp.hasNegative) {
+        cmpBox.innerHTML = `
+          <div class="alert-box" style="margin-bottom:0;">
+            Este grafo contiene <strong>pesos negativos</strong>. <strong>Dijkstra no garantiza optimalidad</strong> en estos casos porque acumula caminos y cierra vértices prematuramente, mientras que <strong>Prim sí calcula correctamente el MST</strong> (${state.mstTotalFinal}) porque solo compara aristas individuales.
+          </div>
+        `;
+      } else if (state.dijkstraCmp) {
+        const primSet = new Set(state.mstEdgesFinal.map(e => edgeKey(e.u, e.v)));
+        const onlyPrim = state.mstEdgesFinal.filter(e => !state.dijkstraCmp.edgeSet.has(edgeKey(e.u, e.v)));
+        const onlyDijk = state.dijkstraCmp.sptEdges.filter(e => !primSet.has(edgeKey(e.u, e.v)));
+        const same = onlyPrim.length === 0 && onlyDijk.length === 0;
+
+        cmpBox.innerHTML = `
+          <div class="compare-grid" style="margin-bottom:8px;">
+            <div class="cmp-box">
+              <div class="cmp-label">Peso total Prim (MST)</div>
+              <div class="cmp-val" style="color:var(--emerald);">${state.mstTotalFinal}</div>
+              <div class="cmp-sub">Suma de aristas del árbol</div>
+            </div>
+            <div class="cmp-box">
+              <div class="cmp-label">Peso total Dijkstra (SPT)</div>
+              <div class="cmp-val" style="color:var(--indigo);">${state.dijkstraCmp.total}</div>
+              <div class="cmp-sub">Árbol de caminos desde ${state.origin}</div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.45;">
+            ${same
+              ? 'En este grafo ambos producen el mismo conjunto de aristas.'
+              : `<strong>Aristas solo en Prim:</strong> <span class="mono">${onlyPrim.map(e => `(${e.u},${e.v})`).join(', ') || 'ninguna'}</span><br><strong>Aristas solo en Dijkstra:</strong> <span class="mono">${onlyDijk.map(e => `(${e.u},${e.v})`).join(', ') || 'ninguna'}</span>`}
+          </div>
+        `;
+      }
+
+      const V = state.nodes.length;
+      const E = state.edges.length;
+      const opsSeq = V * V;
+      const opsHeap = Math.round(E * Math.max(1, Math.log2(Math.max(2, V))));
+      document.getElementById('complexity-box').innerHTML =
+        `|V| = ${V}, |E| = ${E} · Arreglo O(|V|²) ≈ ${opsSeq} · Min-Heap O(|E| log |V|) ≈ ${opsHeap}`;
+    }
+
+    function buildIterChips() {
+      const el = document.getElementById('iter-chips');
+      const chips = [{ label: 'Inicio', idx: 0 }];
+      let k = 0;
+      state.filteredSteps.forEach((s, idx) => {
+        if (s.type === 'select') { k++; chips.push({ label: `It. ${k}`, idx }); }
+      });
+      if (state.filteredSteps.length > 1) {
+        chips.push({ label: 'Final', idx: state.filteredSteps.length - 1 });
+      }
+      el.innerHTML = chips.map(c => `<button class="chip" data-step="${c.idx}">${c.label}</button>`).join('');
+      el.querySelectorAll('.chip').forEach(ch => {
+        ch.addEventListener('click', () => {
+          stopPlay();
+          state.currentIndex = Number(ch.dataset.step);
+          renderStep();
+        });
+      });
+    }
+
+    function applyFilter(preserve = true) {
+      const prev = preserve ? state.filteredSteps[state.currentIndex] : null;
+      state.filteredSteps = state.onlyChanges
+        ? state.steps.filter(s => s.isChange)
+        : [...state.steps];
+      if (prev) {
+        const i = state.filteredSteps.indexOf(prev);
+        state.currentIndex = i !== -1 ? i : 0;
+      } else {
+        state.currentIndex = 0;
+      }
+      buildIterChips();
+      renderStep();
+    }
+
+    function recompute() {
+      stopPlay();
+      const res = computePrimSteps();
+      state.steps = res.steps;
+      state.disconnected = res.disconnected;
+      state.unreachableNodes = res.unreachableNodes;
+      state.mstEdgesFinal = res.mstEdgesFinal;
+      state.mstTotalFinal = res.mstTotalFinal;
+      state.dijkstraCmp = computeDijkstraCompare();
+      syncSelectsAndEditor();
+      renderMstTab();
+      applyFilter(false);
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.presetKey = key;
+      state.origin = p.origin;
+      state.nodes = p.nodes.map(n => ({ ...n }));
+      state.edges = p.edges.map(e => ({ ...e }));
+      document.getElementById('header-preset-name').textContent = p.name;
+      document.getElementById('preset-note-box').textContent = p.note;
+      renderPresetsList();
+      recompute();
+    }
+
+    function renderPresetsList() {
+      const list = document.getElementById('presets-list');
+      list.innerHTML = Object.entries(PRESETS).map(([k, p]) => `
+        <button class="preset-card ${state.presetKey === k ? 'active' : ''}" data-preset="${k}">
+          <div style="font-size:13px; font-weight:800;">${p.name}</div>
+          <div style="font-size:11px; opacity:0.82; margin-top:2px;">${p.desc}</div>
+        </button>
+      `).join('');
+      list.querySelectorAll('.preset-card').forEach(b => {
+        b.addEventListener('click', () => { loadPreset(b.dataset.preset); closeMenu(); });
+      });
+    }
+
+    function syncSelectsAndEditor() {
+      const opts = state.nodes.map(n => `<option value="${n.id}">${n.id}</option>`).join('');
+      ['graph-origin-select', 'ed-origin', 'ed-u', 'ed-v'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (id === 'graph-origin-select' || id === 'ed-origin') el.value = state.origin;
+        else el.value = state.nodes.some(n => n.id === prev) ? prev : state.nodes[id === 'ed-v' ? Math.min(1, state.nodes.length - 1) : 0]?.id;
+      });
+      document.getElementById('ed-edges-list').innerHTML = state.edges.map((e, i) => `
+        <span class="leg-pill mono" style="padding:5px 9px;">
+          (${e.u},${e.v}):${e.w}
+          <button onclick="removeEdge(${i})" style="border:none;background:none;color:var(--red);font-weight:800;cursor:pointer;padding-left:4px;">✕</button>
+        </span>
+      `).join('');
+    }
+
+    function removeEdge(idx) {
+      state.edges.splice(idx, 1);
+      recompute();
+    }
+
+    function autoLayout() {
+      const n = state.nodes.length;
+      const cx = 245, cy = 165, rx = 175, ry = 112;
+      state.nodes.forEach((node, i) => {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        node.x = Math.round(cx + rx * Math.cos(ang));
+        node.y = Math.round(cy + ry * Math.sin(ang));
+      });
+      renderGraph(state.filteredSteps[state.currentIndex]);
+    }
+
+    /* =====================================================================
+       CONTROLES, TEMA, TABS Y MENÚ
+       ===================================================================== */
+    function prevStep() { stopPlay(); if (state.currentIndex > 0) { state.currentIndex--; renderStep(); } }
+    function nextStep() { stopPlay(); if (state.currentIndex < state.filteredSteps.length - 1) { state.currentIndex++; renderStep(); } }
+    function togglePlay() { state.isPlaying ? stopPlay() : startPlay(); }
+    function startPlay() {
+      if (state.currentIndex >= state.filteredSteps.length - 1) state.currentIndex = 0;
+      state.isPlaying = true;
+      document.getElementById('btn-play').textContent = '⏸ Pausa';
+      state.playTimer = setInterval(() => {
+        if (state.currentIndex < state.filteredSteps.length - 1) { state.currentIndex++; renderStep(); }
+        else stopPlay();
+      }, SPEEDS[state.speedIdx].ms);
+    }
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+      document.getElementById('btn-play').textContent = '▶ Play';
+    }
+    function cycleSpeed() {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      document.getElementById('btn-speed').textContent = SPEEDS[state.speedIdx].label;
+      if (state.isPlaying) { stopPlay(); startPlay(); }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tabs-bar .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['tabla', 'detalle', 'codigo', 'heap', 'mst'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+    }
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      document.getElementById('icon-moon').classList.toggle('hidden', dark);
+      document.getElementById('icon-sun').classList.toggle('hidden', !dark);
+    }
+
+    function openMenu() {
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+      document.getElementById('menu-sheet').classList.remove('hidden');
+    }
+    function closeMenu() {
+      document.getElementById('sheet-backdrop').classList.add('hidden');
+      document.getElementById('menu-sheet').classList.add('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema persistido
+      const savedTheme = localStorage.getItem('prim_ayed_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        applyTheme(nextDark);
+        localStorage.setItem('prim_ayed_theme', nextDark ? 'dark' : 'light');
+        renderStep();
+      });
+
+      // Tamaño del grafo
+      document.getElementById('btn-graph-size').addEventListener('click', (e) => {
+        const svg = document.getElementById('graph-svg');
+        svg.classList.remove(GRAPH_SIZES[state.graphSizeIdx].cls);
+        state.graphSizeIdx = (state.graphSizeIdx + 1) % GRAPH_SIZES.length;
+        svg.classList.add(GRAPH_SIZES[state.graphSizeIdx].cls);
+        e.target.textContent = `Tamaño: ${GRAPH_SIZES[state.graphSizeIdx].label}`;
+      });
+      document.getElementById('btn-graph-reset-pos').addEventListener('click', () => {
+        const p = PRESETS[state.presetKey];
+        if (p) {
+          state.nodes.forEach(n => {
+            const orig = p.nodes.find(o => o.id === n.id);
+            if (orig) { n.x = orig.x; n.y = orig.y; }
+          });
+          renderGraph(state.filteredSteps[state.currentIndex]);
+        }
+      });
+
+      // Tabs
+      document.querySelectorAll('.tabs-bar .tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('.seg-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.tableFilter = b.dataset.tfilter;
+          document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+          renderTable(state.filteredSteps[state.currentIndex]);
+        });
+      });
+
+      // Dock
+      document.getElementById('btn-prev').addEventListener('click', prevStep);
+      document.getElementById('btn-next').addEventListener('click', nextStep);
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-speed').addEventListener('click', cycleSpeed);
+      document.getElementById('step-slider').addEventListener('input', e => { stopPlay(); state.currentIndex = Number(e.target.value); renderStep(); });
+      document.getElementById('chk-changes').addEventListener('change', e => { stopPlay(); state.onlyChanges = e.target.checked; applyFilter(true); });
+
+      // Selector origen
+      document.getElementById('graph-origin-select').addEventListener('change', e => { state.origin = e.target.value; recompute(); });
+      document.getElementById('ed-origin').addEventListener('change', e => { state.origin = e.target.value; recompute(); });
+
+      // Menú
+      document.getElementById('btn-open-menu').addEventListener('click', openMenu);
+      document.getElementById('btn-close-menu').addEventListener('click', closeMenu);
+      document.getElementById('sheet-backdrop').addEventListener('click', closeMenu);
+      document.querySelectorAll('.sheet-tabs .tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.sheet-tabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+          ['ejemplos', 'editor', 'diccionario', 'comparativa'].forEach(id => {
+            document.getElementById(`stab-${id}`).classList.toggle('hidden', id !== b.dataset.stab);
+          });
+        });
+      });
+
+      // Editor
+      document.getElementById('ed-auto-layout').addEventListener('click', autoLayout);
+      document.getElementById('ed-reset-preset').addEventListener('click', () => loadPreset(state.presetKey));
+      document.getElementById('ed-add-node').addEventListener('click', () => {
+        const lbl = document.getElementById('ed-new-node').value.trim();
+        const err = document.getElementById('ed-error');
+        if (!lbl || state.nodes.some(n => n.id === lbl)) {
+          err.textContent = 'Ingresá una etiqueta única no vacía.'; err.classList.remove('hidden'); return;
+        }
+        err.classList.add('hidden');
+        state.nodes.push({ id: lbl, x: 90 + Math.random() * 310, y: 70 + Math.random() * 190 });
+        document.getElementById('ed-new-node').value = '';
+        recompute();
+      });
+      document.getElementById('ed-del-node').addEventListener('click', () => {
+        if (state.nodes.length <= 2) return;
+        const rm = state.nodes.pop();
+        state.edges = state.edges.filter(e => e.u !== rm.id && e.v !== rm.id);
+        if (state.origin === rm.id) state.origin = state.nodes[0].id;
+        recompute();
+      });
+      document.getElementById('ed-save-edge').addEventListener('click', () => {
+        const u = document.getElementById('ed-u').value;
+        const v = document.getElementById('ed-v').value;
+        const w = Number(document.getElementById('ed-w').value);
+        const err = document.getElementById('ed-error');
+        if (u === v) { err.textContent = 'No se permiten bucles (u y v deben ser distintos).'; err.classList.remove('hidden'); return; }
+        if (Number.isNaN(w)) { err.textContent = 'Ingresá un peso numérico válido.'; err.classList.remove('hidden'); return; }
+        err.classList.add('hidden');
+        const ek = edgeKey(u, v);
+        const ex = state.edges.find(e => edgeKey(e.u, e.v) === ek);
+        if (ex) ex.w = w; else state.edges.push({ u, v, w });
+        recompute();
+      });
+
+      // Swipe en Detalle
+      let startX = 0;
+      const swipe = document.getElementById('swipe-area');
+      swipe.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; }, { passive: true });
+      swipe.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].screenX - startX;
+        if (Math.abs(dx) > 48) dx < 0 ? nextStep() : prevStep();
+      }, { passive: true });
+
+      // Atajos de teclado
+      document.addEventListener('keydown', e => {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowRight') nextStep();
+        if (e.key === 'ArrowLeft') prevStep();
+        if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+      });
+
+      // Preset inicial
+      loadPreset('clase15');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Floyd · AyED (UNLP) Unidad 6: Grafos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-main: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --color-k: #d97706;
+      --color-i: #2563eb;
+      --color-j: #059669;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --border-main: #1f2937;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    button, select, input[type="range"], input[type="checkbox"], a {
+      touch-action: manipulation;
+    }
+
+    /* Evitar auto-zoom en iOS Safari */
+    input[type="number"], input[type="text"], select {
+      font-size: 16px !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Slider táctil cómodo */
+    input[type="range"].floyd-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    html.dark input[type="range"].floyd-slider {
+      background: #334155;
+    }
+    input[type="range"].floyd-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+    html.dark input[type="range"].floyd-slider::-webkit-slider-thumb {
+      background: #6366f1;
+      border-color: #111827;
+    }
+    input[type="range"].floyd-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    /* Animaciones discretas */
+    @keyframes cellPulse {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .cell-improved-anim {
+      animation: cellPulse 0.4s ease-in-out;
+    }
+
+    @keyframes sheetSlideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-open {
+      animation: sheetSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Scrollbars limpios */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Safe areas */
+    .safe-top {
+      padding-top: env(safe-area-inset-top);
+    }
+    .safe-bottom-dock {
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .main-scroll-pad {
+      padding-bottom: calc(185px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 1024px) {
+      .main-scroll-pad {
+        padding-bottom: 40px;
+      }
+    }
+
+    .svg-node circle, .svg-edge path {
+      transition: stroke 0.22s ease, fill 0.22s ease, stroke-width 0.22s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 antialiased">
+
+  <!-- ====================================================================== -->
+  <!-- 1. CABECERA SUPERIOR COMPACTA (sticky, ~54px)                          -->
+  <!-- ====================================================================== -->
+  <header class="sticky top-0 z-30 safe-top bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-xs">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-[56px] flex items-center justify-between gap-2">
+      <!-- Marca y título corto -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-mono font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+          D/P
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Floyd · AyED</h1>
+            <span class="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
+              UNLP · Clase 14
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate tabular-nums">
+            <span id="header-preset-short">Ejemplo Clase 14</span> · O(|V|³)
+          </p>
+        </div>
+      </div>
+
+      <!-- Indicador compacto del paso actual + Botones desktop + Acciones móvil -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Pill de estado en vivo -->
+        <span id="header-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+          Inicio
+        </span>
+
+        <!-- Botones visibles en Desktop (>= 1024px) -->
+        <div class="hidden lg:flex items-center gap-1.5 ml-1">
+          <button onclick="openSheet('sheet-tools')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+            Ejemplos
+          </button>
+          <button onclick="openSheet('sheet-editor')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs">
+            Editar grafo
+          </button>
+          <button onclick="openSheet('sheet-glossary')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/60 transition">
+            Diccionario
+          </button>
+        </div>
+
+        <!-- Botón de tema Claro/Oscuro -->
+        <button id="btn-theme-toggle" aria-label="Cambiar tema claro u oscuro" class="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700 transition">
+          <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+        </button>
+
+        <!-- Botón Menú / Herramientas (visible en móvil/tablet) -->
+        <button onclick="openSheet('sheet-tools')" aria-label="Abrir herramientas y ejemplos" class="lg:hidden h-10 px-3 rounded-xl flex items-center gap-1.5 bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span>Menú</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner de alerta si se detecta un ciclo negativo -->
+  <div id="negative-cycle-banner" class="hidden max-w-[1440px] mx-auto px-3 sm:px-5 mt-3">
+    <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 p-3 text-xs sm:text-sm text-rose-900 dark:text-rose-200 flex items-start gap-2.5">
+      <span class="text-lg leading-none">⚠️</span>
+      <div>
+        <strong class="font-bold">¡Ciclo negativo detectado!</strong>
+        Al menos un elemento de la diagonal principal cumple <code class="font-mono font-bold">D[i, i] &lt; 0</code>. En grafos con ciclos negativos, el Algoritmo de Floyd no garantiza caminos mínimos finitos.
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 2. CONTENIDO PRINCIPAL (MOBILE-FIRST STACK / DESKTOP 2 COLUMNAS)       -->
+  <!-- ====================================================================== -->
+  <main class="max-w-[1440px] mx-auto px-3 sm:px-5 pt-3 main-scroll-pad">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- ------------------------------------------------------------------ -->
+      <!-- COLUMNA IZQUIERDA (en desktop: 5 cols): Grafo + Resumen + Caminos  -->
+      <!-- ------------------------------------------------------------------ -->
+      <div class="lg:col-span-5 space-y-3">
+
+        <!-- Tarjeta del Grafo SVG -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/40">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Grafo G = (V, E)</span>
+              <span class="hidden sm:inline-flex items-center gap-2 text-[11px] font-semibold">
+                <span class="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>k</span>
+                <span class="inline-flex items-center gap-1 text-blue-700 dark:text-blue-300"><span class="w-2 h-2 rounded-full bg-blue-600"></span>i</span>
+                <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>j</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-expand-graph" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                Ampliar
+              </button>
+              <button id="btn-toggle-graph" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                Ocultar
+              </button>
+            </div>
+          </div>
+
+          <div id="graph-body" class="relative bg-gradient-to-b from-slate-50/40 to-white dark:from-slate-900 dark:to-slate-950/60">
+            <!-- Leyenda compacta visible en móvil -->
+            <div class="flex sm:hidden items-center justify-center gap-3 pt-2 text-[11px] font-bold">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>k Escala</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300"><span class="w-2 h-2 rounded-full bg-blue-600"></span>i Origen</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>j Destino</span>
+            </div>
+            <svg id="graph-svg" viewBox="0 0 600 280" class="w-full h-[215px] sm:h-[260px] lg:h-[300px] transition-all duration-300 select-none"></svg>
+          </div>
+        </section>
+
+        <!-- Tarjeta de Resumen Instantáneo (SIEMPRE visible debajo del grafo) -->
+        <section id="instant-summary" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="summary-formula" class="font-mono font-bold text-sm tabular-nums text-slate-900 dark:text-white">
+              D = A · P = 0
+            </div>
+            <span id="summary-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              Inicialización
+            </span>
+          </div>
+          <p id="summary-text" class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-snug">
+            Cargamos los costos directos de cada arista en D y ponemos P en 0 (sin escalas).
+          </p>
+        </section>
+
+        <!-- Controles de reproducción SOLO DESKTOP (>= 1024px) -->
+        <section class="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="desktop-k-chips" class="flex items-center gap-1 flex-wrap"></div>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+              <input id="desktop-chk-changes" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>Solo cambios</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="desktop-slider" type="range" min="0" max="0" value="0" class="floyd-slider flex-1" />
+            <span id="desktop-step-label" class="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">0 / 0</span>
+          </div>
+          <div class="grid grid-cols-12 gap-2">
+            <button onclick="prevStep()" id="desktop-btn-prev" class="col-span-4 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 disabled:opacity-40">
+              <span>◀</span> Anterior
+            </button>
+            <button onclick="togglePlay()" id="desktop-btn-play" class="col-span-4 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs">
+              <span id="desktop-play-icon">▶</span> <span id="desktop-play-text">Reproducir</span>
+            </button>
+            <button onclick="nextStep()" id="desktop-btn-next" class="col-span-3 min-h-[44px] rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-40">
+              Siguiente <span>▶</span>
+            </button>
+            <button onclick="cycleSpeed()" class="col-span-1 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 speed-label-btn">
+              1x
+            </button>
+          </div>
+        </section>
+
+        <!-- Reconstructor de Caminos en Desktop (siempre visible en col izq) -->
+        <div class="hidden lg:block" id="desktop-paths-slot"></div>
+      </div>
+
+      <!-- ------------------------------------------------------------------ -->
+      <!-- COLUMNA DERECHA (en desktop: 7 cols): Tabs móvil + 4 Paneles       -->
+      <!-- ------------------------------------------------------------------ -->
+      <div class="lg:col-span-7 space-y-3">
+
+        <!-- Pestañas Táctiles SOLO MÓVIL/TABLET (< 1024px) -->
+        <nav class="lg:hidden sticky top-[56px] z-20 bg-slate-50/95 dark:bg-[#0b1120]/95 backdrop-blur py-1.5 -mx-1 px-1">
+          <div class="grid grid-cols-4 gap-1 bg-slate-200/80 dark:bg-slate-800/90 p-1 rounded-2xl border border-slate-300/60 dark:border-slate-700">
+            <button data-tab="matrices" class="mobile-tab-btn min-h-[44px] rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs">
+              Matrices
+            </button>
+            <button data-tab="detalle" class="mobile-tab-btn min-h-[44px] rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300">
+              Detalle
+            </button>
+            <button data-tab="codigo" class="mobile-tab-btn min-h-[44px] rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300">
+              Código
+            </button>
+            <button data-tab="caminos" class="mobile-tab-btn min-h-[44px] rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300">
+              Caminos
+            </button>
+          </div>
+        </nav>
+
+        <!-- PANEL 1: MATRICES D Y P -->
+        <section id="panel-matrices" class="tab-panel bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/40">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Matrices D y P</span>
+            <!-- Control segmentado Ambas | Solo D | Solo P -->
+            <div class="inline-flex bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-300/60 dark:border-slate-700 text-[11px] font-bold">
+              <button data-mview="both" class="matrix-view-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs">Ambas</button>
+              <button data-mview="D" class="matrix-view-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300">Solo D</button>
+              <button data-mview="P" class="matrix-view-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300">Solo P</button>
+            </div>
+          </div>
+
+          <div class="p-3 sm:p-4">
+            <div id="matrices-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Matriz D -->
+              <div id="wrapper-matrix-d" class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-md bg-slate-900 dark:bg-indigo-600 text-white font-mono text-[11px] font-bold flex items-center justify-center">D</span>
+                    <span class="text-xs font-bold">Costos mínimos <code class="font-mono text-indigo-600 dark:text-indigo-400">D[i,j]</code></span>
+                  </div>
+                  <span id="tag-dk" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">D⁽⁰⁾</span>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <table id="table-d" class="w-full border-collapse text-center font-mono tabular-nums"></table>
+                </div>
+              </div>
+
+              <!-- Matriz P -->
+              <div id="wrapper-matrix-p" class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-md bg-emerald-700 text-white font-mono text-[11px] font-bold flex items-center justify-center">P</span>
+                    <span class="text-xs font-bold">Escala intermedia <code class="font-mono text-emerald-700 dark:text-emerald-400">P[i,j]</code></span>
+                  </div>
+                  <span id="tag-pk" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 tabular-nums">P⁽⁰⁾</span>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <table id="table-p" class="w-full border-collapse text-center font-mono tabular-nums"></table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Leyenda compacta de colores de matriz -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> D[i,j]</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500"></span> D[i,k]</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500"></span> D[k,j]</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Mejorada</span>
+              </div>
+              <span class="italic">Tocá una celda para ver su paso o camino.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 2: DETALLE (con swipe izquierda/derecha en móvil) -->
+        <section id="panel-detalle" class="tab-panel hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/40">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Explicación paso a paso</span>
+            <button onclick="openSheet('sheet-glossary')" class="text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/40 px-2.5 py-1 rounded-lg">
+              ¿Qué significa cada símbolo?
+            </button>
+          </div>
+          <div id="swipe-detail-area" class="p-3.5 sm:p-4 space-y-3 select-none">
+            <!-- Comparación visual en dos tarjetas -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-xl p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ruta actual</div>
+                <div id="cmp-direct-route" class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">i → j</div>
+                <div id="cmp-direct-val" class="text-xl sm:text-2xl font-mono font-extrabold tabular-nums text-slate-900 dark:text-white mt-1">—</div>
+              </div>
+              <div id="cmp-via-card" class="rounded-xl p-3 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-center">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">Con escala</div>
+                <div id="cmp-via-route" class="text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 mt-0.5">i → k → j</div>
+                <div id="cmp-via-val" class="text-xl sm:text-2xl font-mono font-extrabold tabular-nums text-amber-900 dark:text-amber-200 mt-1">—</div>
+              </div>
+            </div>
+
+            <!-- Fórmula formal con sustitución real -->
+            <div class="rounded-xl bg-slate-900 text-slate-100 p-3 font-mono text-xs sm:text-sm space-y-1 border border-slate-800">
+              <div class="flex items-center justify-between text-[11px] text-indigo-400 font-sans font-bold uppercase tracking-wider">
+                <span>Notación formal (Clase 14)</span>
+                <span id="detail-indices" class="font-mono text-amber-300">k = 0</span>
+              </div>
+              <div id="detail-formula" class="leading-relaxed tabular-nums"></div>
+            </div>
+
+            <!-- Explicación coloquial -->
+            <div class="rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/50 p-3 space-y-1.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">💬 En palabras simples</div>
+              <p id="detail-colloquial" class="text-[13px] sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></p>
+              <p id="detail-takeaway" class="text-xs font-semibold text-amber-900 dark:text-amber-300 pt-1.5 border-t border-amber-200/70 dark:border-amber-800/50"></p>
+            </div>
+            <p class="lg:hidden text-[11px] text-center text-slate-400">
+              ← Deslizá horizontalmente para avanzar o retroceder de paso →
+            </p>
+          </div>
+        </section>
+
+        <!-- PANEL 3: PSEUDOCÓDIGO OFICIAL CLASE 14 -->
+        <section id="panel-codigo" class="tab-panel hidden lg:block bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/70">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Pseudocódigo (AyED · Clase 14)</span>
+            <div id="code-badges" class="flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">k=-</span>
+              <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">i=-</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">j=-</span>
+            </div>
+          </div>
+          <pre id="pseudocode" class="p-3 sm:p-4 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto space-y-0.5">
+<div data-line="1" class="code-line px-2 py-0.5 rounded"><span class="text-purple-400">para</span> i=1 <span class="text-purple-400">hasta</span> cant_Vértices(G)</div>
+<div data-line="2" class="code-line px-2 py-0.5 rounded">  <span class="text-purple-400">para</span> j=1 <span class="text-purple-400">hasta</span> cant_Vértices(G)</div>
+<div data-line="3" class="code-line px-2 py-0.5 rounded">    D[i,j] = A[i,j]  <span class="text-slate-500">// y P[i,j] = 0</span></div>
+<div class="h-1.5"></div>
+<div data-line="4" class="code-line px-2 py-0.5 rounded"><span class="text-purple-400">para</span> <span class="text-amber-300 font-bold">k</span>=1 <span class="text-purple-400">hasta</span> cant_Vértices(G)</div>
+<div data-line="5" class="code-line px-2 py-0.5 rounded">  <span class="text-purple-400">para</span> <span class="text-blue-300 font-bold">i</span>=1 <span class="text-purple-400">hasta</span> cant_Vértices(G)</div>
+<div data-line="6" class="code-line px-2 py-0.5 rounded">    <span class="text-purple-400">para</span> <span class="text-emerald-300 font-bold">j</span>=1 <span class="text-purple-400">hasta</span> cant_Vértices(G)</div>
+<div data-line="7" class="code-line px-2 py-0.5 rounded">      <span class="text-purple-400">si</span> (D[i,j] &gt; D[i,k] + D[k,j]) {</div>
+<div data-line="8" class="code-line px-2 py-0.5 rounded">        D[i,j] = D[i,k] + D[k,j];</div>
+<div data-line="9" class="code-line px-2 py-0.5 rounded">        P[i,j] = k;</div>
+<div data-line="10" class="code-line px-2 py-0.5 rounded">      }</div></pre>
+          <div class="px-3.5 py-2 border-t border-slate-800 bg-slate-950/50 text-[11px] text-slate-400 flex flex-wrap justify-between gap-2 font-mono">
+            <span>Tiempo: <strong class="text-indigo-300">O(|V|³)</strong></span>
+            <span>Espacio: <strong class="text-slate-200">2 matrices de |V| × |V|</strong></span>
+          </div>
+        </section>
+
+        <!-- PANEL 4: RECONSTRUCTOR DE CAMINOS MÍNIMOS (se mueve a desktop-paths-slot en lg) -->
+        <section id="panel-caminos" class="tab-panel hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <h2 class="text-xs font-bold text-slate-800 dark:text-slate-100">🧭 Reconstructor de caminos mínimos (usando D y P)</h2>
+          </div>
+          <div class="p-3.5 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Origen (i)</label>
+                <select id="path-from" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold text-blue-700 dark:text-blue-300"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Destino (j)</label>
+                <select id="path-to" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-300"></select>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-highlight-path" class="flex-1 min-h-[44px] rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition shadow-xs">
+                Resaltar en el grafo
+              </button>
+              <button id="btn-clear-path" class="px-4 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700">
+                Limpiar
+              </button>
+            </div>
+            <div id="path-output" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-1.5 leading-relaxed"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- 3. DOCK INFERIOR FIJO PARA EL PULGAR (SOLO MÓVIL/TABLET < 1024px)      -->
+  <!-- ====================================================================== -->
+  <div class="lg:hidden fixed bottom-0 left-0 right-0 z-30 safe-bottom-dock bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-3 pt-2.5 space-y-2.5">
+    <!-- Fila 1: Chips K + Toggle Solo cambios -->
+    <div class="flex items-center gap-2">
+      <div id="mobile-k-chips" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+      <label class="shrink-0 inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+        <input id="mobile-chk-changes" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+        <span>Solo cambios</span>
+      </label>
+    </div>
+
+    <!-- Fila 2: Slider de progreso -->
+    <div class="flex items-center gap-2.5">
+      <input id="mobile-slider" type="range" min="0" max="0" value="0" class="floyd-slider flex-1" />
+      <span id="mobile-step-label" class="font-mono text-[11px] font-bold tabular-nums text-slate-600 dark:text-slate-300 shrink-0 min-w-[52px] text-right">0/0</span>
+    </div>
+
+    <!-- Fila 3: Botones grandes para el pulgar -->
+    <div class="grid grid-cols-12 gap-2">
+      <button onclick="prevStep()" id="mobile-btn-prev" aria-label="Paso anterior" class="col-span-3 min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 active:scale-95 text-slate-800 dark:text-slate-100 font-bold text-base border border-slate-200 dark:border-slate-700 flex items-center justify-center disabled:opacity-40">
+        ◀
+      </button>
+      <button onclick="togglePlay()" id="mobile-btn-play" class="col-span-4 min-h-[48px] rounded-xl bg-indigo-600 active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+        <span id="mobile-play-icon" class="text-sm">▶</span>
+        <span id="mobile-play-text">Play</span>
+      </button>
+      <button onclick="nextStep()" id="mobile-btn-next" aria-label="Paso siguiente" class="col-span-3 min-h-[48px] rounded-xl bg-slate-900 dark:bg-slate-700 active:scale-95 text-white font-bold text-base flex items-center justify-center disabled:opacity-40">
+        ▶
+      </button>
+      <button onclick="cycleSpeed()" class="col-span-2 min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 speed-label-btn">
+        1x
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- 4. BOTTOM SHEETS (HERRAMIENTAS, EDITOR, DICCIONARIO)                   -->
+  <!-- ====================================================================== -->
+  <div id="sheet-backdrop" onclick="closeAllSheets()" class="hidden fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-[2px]"></div>
+
+  <!-- Sheet: Menú / Herramientas y Ejemplos -->
+  <div id="sheet-tools" class="hidden fixed bottom-0 left-0 right-0 z-50 max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl max-h-[85dvh] flex flex-col safe-bottom-dock">
+    <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3 mb-2"></div>
+    <div class="px-5 py-2 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+      <h2 class="text-base font-extrabold">Ejemplos y herramientas</h2>
+      <button onclick="closeAllSheets()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cerrar</button>
+    </div>
+    <div class="p-5 overflow-y-auto space-y-4">
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Grafos de ejemplo</div>
+        <button data-preset="clase14" class="preset-btn w-full min-h-[50px] px-4 py-2.5 rounded-2xl text-left border flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold">★ Ejemplo oficial Clase 14</div>
+            <div class="text-xs opacity-75">4 vértices · Dirigido y ponderado (AyED UNLP)</div>
+          </div>
+          <span class="text-xs font-mono font-bold">4×4</span>
+        </button>
+        <button data-preset="negativos" class="preset-btn w-full min-h-[50px] px-4 py-2.5 rounded-2xl text-left border flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold">Pesos negativos (sin ciclos)</div>
+            <div class="text-xs opacity-75">4 vértices · Arista 2→3 con peso -3</div>
+          </div>
+          <span class="text-xs font-mono font-bold">4×4</span>
+        </button>
+        <button data-preset="cinco" class="preset-btn w-full min-h-[50px] px-4 py-2.5 rounded-2xl text-left border flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold">Grafo de 5 vértices</div>
+            <div class="text-xs opacity-75">Matriz 5×5 con scroll táctil fluido</div>
+          </div>
+          <span class="text-xs font-mono font-bold">5×5</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="openSheet('sheet-editor')" class="min-h-[48px] px-4 rounded-2xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+          ✏️ Editar grafo
+        </button>
+        <button onclick="openSheet('sheet-glossary')" class="min-h-[48px] px-4 rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300 border border-amber-300/70 text-xs font-bold flex items-center justify-center gap-1.5">
+          📖 Diccionario
+        </button>
+      </div>
+
+      <button onclick="resetToStart(); closeAllSheets();" class="w-full min-h-[48px] rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
+        ⏮ Reiniciar recorrido al Paso 0
+      </button>
+    </div>
+  </div>
+
+  <!-- Sheet: Editor de Grafo -->
+  <div id="sheet-editor" class="hidden fixed bottom-0 left-0 right-0 z-50 max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl max-h-[88dvh] flex flex-col safe-bottom-dock">
+    <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3 mb-2"></div>
+    <div class="px-5 py-2 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+      <h2 class="text-base font-extrabold">Editar grafo dirigido</h2>
+      <button onclick="closeAllSheets()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cerrar</button>
+    </div>
+    <div class="p-5 overflow-y-auto space-y-4">
+      <!-- Cantidad de vértices -->
+      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+        <span class="text-sm font-bold">Cantidad de vértices |V|</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-del-v" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 font-bold text-lg disabled:opacity-40">−</button>
+          <span id="editor-v-count" class="font-mono font-extrabold text-lg w-8 text-center tabular-nums">4</span>
+          <button id="btn-add-v" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 font-bold text-lg disabled:opacity-40">+</button>
+        </div>
+      </div>
+
+      <!-- Agregar / Editar arista -->
+      <div class="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Agregar o actualizar arista</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Origen</label>
+            <select id="edge-u" class="w-full min-h-[44px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Destino</label>
+            <select id="edge-v" class="w-full min-h-[44px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Peso</label>
+            <input id="edge-w" type="number" value="3" min="-50" max="99" class="w-full min-h-[44px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono font-bold" />
+          </div>
+        </div>
+        <button id="btn-save-edge" class="w-full min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-xs">
+          Guardar arista
+        </button>
+        <p id="editor-error" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
+      </div>
+
+      <!-- Aristas actuales -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Aristas activas</span>
+          <span id="editor-e-count" class="text-xs font-mono text-slate-500"></span>
+        </div>
+        <div id="editor-edges-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sheet: Diccionario de Notación -->
+  <div id="sheet-glossary" class="hidden fixed bottom-0 left-0 right-0 z-50 max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl max-h-[85dvh] flex flex-col safe-bottom-dock">
+    <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3 mb-2"></div>
+    <div class="px-5 py-2 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+      <h2 class="text-base font-extrabold">Diccionario de notación (AyED)</h2>
+      <button onclick="closeAllSheets()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cerrar</button>
+    </div>
+    <div class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-sm">V y |V|</div><p class="mt-0.5 text-slate-600 dark:text-slate-300"><strong>V</strong> es el conjunto de vértices (nodos) del grafo y <strong>|V|</strong> es cuántos vértices hay.</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-sm">cant_Vértices(G)</div><p class="mt-0.5 text-slate-600 dark:text-slate-300">Función de la cátedra que devuelve <strong>|V|</strong>, la cantidad total de nodos del grafo.</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-slate-800 dark:text-white text-sm">A[i, j]</div><p class="mt-0.5 text-slate-600 dark:text-slate-300">Peso de la arista <strong>directa</strong> de <code>i</code> a <code>j</code>. Si no existe flecha directa, vale <code>∞</code>.</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-slate-800 dark:text-white text-sm">D[i, j]</div><p class="mt-0.5 text-slate-600 dark:text-slate-300">Costo del camino <strong>más barato conocido</strong> hasta el momento para ir desde <code>i</code> hasta <code>j</code>.</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">P[i, j] y el 0</div><p class="mt-0.5 text-slate-600 dark:text-slate-300">Guarda el vértice de escala. <strong>0</strong> significa "viaje directo sin escalas" (convención AyED).</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">k (Escala intermedia)</div><p class="mt-0.5 text-slate-600 dark:text-slate-300">En la vuelta <code>k</code> probamos si pasar por el vértice <code>k</code> abarata algún viaje.</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-blue-600 dark:text-blue-400 text-sm">i (Origen) · j (Destino)</div><p class="mt-0.5 text-slate-600 dark:text-slate-300"><strong>i</strong> es la fila (de dónde salimos) y <strong>j</strong> es la columna (a dónde queremos llegar).</p></div>
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><div class="font-mono font-bold text-rose-600 dark:text-rose-400 text-sm">∞ y O(|V|³)</div><p class="mt-0.5 text-slate-600 dark:text-slate-300"><strong>∞</strong> indica que no hay camino posible. <strong>O(|V|³)</strong> refleja los 3 ciclos anidados.</p></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ========================================================================
+     * ALGORITMO DE FLOYD · AyED (UNLP) Unidad 6 - Clase 14 (Mobile-First)
+     * ========================================================================
+     */
+    const INF = Infinity;
+    const SPEEDS = [
+      { label: '0.5x', ms: 2000 },
+      { label: '1x', ms: 1100 },
+      { label: '2x', ms: 500 }
+    ];
+
+    const PRESETS = {
+      clase14: {
+        name: "Ejemplo Clase 14",
+        vertices: 4,
+        edges: [
+          { from: 1, to: 2, weight: 1 },
+          { from: 1, to: 3, weight: 5 },
+          { from: 2, to: 3, weight: 2 },
+          { from: 2, to: 4, weight: 9 },
+          { from: 3, to: 4, weight: 2 },
+          { from: 4, to: 1, weight: 4 }
+        ]
+      },
+      negativos: {
+        name: "Pesos negativos",
+        vertices: 4,
+        edges: [
+          { from: 1, to: 2, weight: 4 },
+          { from: 1, to: 3, weight: 2 },
+          { from: 2, to: 3, weight: -3 },
+          { from: 3, to: 4, weight: 2 },
+          { from: 4, to: 2, weight: 3 },
+          { from: 4, to: 1, weight: 1 }
+        ]
+      },
+      cinco: {
+        name: "Grafo de 5 vértices",
+        vertices: 5,
+        edges: [
+          { from: 1, to: 2, weight: 3 },
+          { from: 1, to: 5, weight: 10 },
+          { from: 2, to: 3, weight: 2 },
+          { from: 2, to: 4, weight: 8 },
+          { from: 3, to: 4, weight: 1 },
+          { from: 4, to: 5, weight: 2 },
+          { from: 5, to: 1, weight: 4 },
+          { from: 3, to: 1, weight: 6 }
+        ]
+      }
+    };
+
+    const state = {
+      presetKey: 'clase14',
+      numVertices: 4,
+      edges: [],
+      allSteps: [],
+      filteredSteps: [],
+      currentIndex: 0,
+      onlyChanges: false,
+      isPlaying: false,
+      playTimer: null,
+      speedIdx: 1,
+      activeTab: 'matrices',
+      matrixView: 'both',
+      graphExpanded: false,
+      graphHidden: false,
+      highlightPath: null,
+      hasNegativeCycle: false
+    };
+
+    const fmt = v => (v === INF ? '∞' : String(v));
+    const cloneM = m => m.map(r => [...r]);
+
+    /* ---------------------------------------------------------------------- */
+    /* 1. MOTOR DEL ALGORITMO DE FLOYD                                        */
+    /* ---------------------------------------------------------------------- */
+    function computeFloydSteps(n, edges) {
+      const D = Array.from({ length: n + 1 }, (_, i) =>
+        Array.from({ length: n + 1 }, (_, j) => (i === j ? 0 : INF))
+      );
+      const P = Array.from({ length: n + 1 }, () =>
+        Array.from({ length: n + 1 }, () => 0)
+      );
+
+      edges.forEach(e => {
+        if (e.from >= 1 && e.from <= n && e.to >= 1 && e.to <= n && e.from !== e.to) {
+          D[e.from][e.to] = e.weight;
+        }
+      });
+
+      const steps = [];
+
+      // Paso 0: Inicialización
+      steps.push({
+        type: 'init',
+        k: 0, i: null, j: null,
+        D: cloneM(D), P: cloneM(P),
+        prevD: null, prevP: null,
+        improved: false,
+        activeLines: [1, 2, 3],
+        badge: 'Inicialización',
+        shortFormula: 'D = A  ·  P = 0',
+        shortText: 'Cargamos pesos directos en D y ponemos P en 0 (sin escalas).',
+        formalIndices: 'k = 0',
+        formalFormula: 'D[i, j] = A[i, j]   (0 si i=j, ∞ si no hay arista)\nP[i, j] = 0          (viaje directo)',
+        colloquial: 'Antes de probar escalas intermedias, volcamos en <strong>D</strong> cuánto cuesta viajar directo con una sola flecha. En <strong>P</strong> anotamos todo en <strong>0</strong> porque aún no hay escalas.',
+        takeaway: '💡 En AyED, P[i, j] = 0 significa "viaje directo".'
+      });
+
+      for (let k = 1; k <= n; k++) {
+        for (let i = 1; i <= n; i++) {
+          for (let j = 1; j <= n; j++) {
+            const oldDij = D[i][j];
+            const oldPij = P[i][j];
+            const dik = D[i][k];
+            const dkj = D[k][j];
+            const sum = (dik === INF || dkj === INF) ? INF : dik + dkj;
+            const improved = (oldDij > sum);
+
+            const prevD = cloneM(D);
+            const prevP = cloneM(P);
+
+            if (improved) {
+              D[i][j] = sum;
+              P[i][j] = k;
+            }
+
+            let badge = 'Sin cambio';
+            let shortFormula = `D[${i},${j}] (${fmt(oldDij)}) ≤ ${fmt(dik)} + ${fmt(dkj)}`;
+            let shortText = '';
+            let colloquial = '';
+            let takeaway = '';
+            let activeLines = [4, 5, 6, 7];
+
+            if (i === j && !improved) {
+              badge = 'Diagonal';
+              shortFormula = `D[${i},${i}] = 0 (i = j)`;
+              shortText = `Mismo origen y destino (${i}); costo siempre 0.`;
+              colloquial = `Evaluamos ir de <strong>${i}</strong> a sí mismo pasando por <strong>${k}</strong>. Como el costo directo ya es <strong>0</strong> y no mejora, no hace falta cambiar nada.`;
+              takeaway = '⏭ Caso trivial: la diagonal principal permanece en 0.';
+            } else if ((i === k || j === k) && !improved) {
+              badge = 'Extremo = k';
+              shortFormula = `${i === k ? 'i' : 'j'} = k = ${k}`;
+              shortText = `La escala ${k} coincide con un extremo del viaje.`;
+              colloquial = `Probamos pasar por <strong>${k}</strong> para ir de <strong>${i}</strong> a <strong>${j}</strong>, pero <strong>${k}</strong> ya es el ${i === k ? 'origen' : 'destino'}. No genera una ruta nueva.`;
+              takeaway = `⏭ Sin cambios en D[${i}, ${j}] ni P[${i}, ${j}].`;
+            } else if (dik === INF || dkj === INF) {
+              badge = 'Cortado (∞)';
+              shortFormula = `${fmt(oldDij)} vs ${fmt(dik)} + ${fmt(dkj)} (∞)`;
+              shortText = `No hay camino pasando por ${k} (un tramo vale ∞).`;
+              const reason = dik === INF && dkj === INF
+                ? `no se puede llegar de ${i} a ${k} ni de ${k} a ${j}`
+                : dik === INF ? `no se puede llegar de ${i} a ${k}` : `no se puede llegar de ${k} a ${j}`;
+              colloquial = `¿Conviene ir de <strong>${i}</strong> a <strong>${j}</strong> pasando por <strong>${k}</strong>? No es posible porque ${reason}. Conservamos <strong>D[${i}, ${j}] = ${fmt(oldDij)}</strong>.`;
+              takeaway = `🚫 Al menos un tramo es ∞: se mantiene ${fmt(oldDij)}.`;
+            } else if (improved) {
+              badge = '¡Mejora!';
+              activeLines = [4, 5, 6, 7, 8, 9];
+              shortFormula = `${fmt(oldDij)} > ${fmt(dik)} + ${fmt(dkj)} = ${fmt(sum)}`;
+              shortText = `¡Atajo! De ${i} a ${j} por ${k}: baja de ${fmt(oldDij)} a ${fmt(sum)}.`;
+              const prevDesc = oldDij === INF ? 'Sin esa escala no había camino (<strong>∞</strong>).' : `Sin esa escala costaba <strong>${fmt(oldDij)}</strong>.`;
+              colloquial = `¿Conviene ir de <strong>${i}</strong> a <strong>${j}</strong> pasando por <strong>${k}</strong>? ${prevDesc} Pasando por <strong>${k}</strong> cuesta <strong>${fmt(dik)} + ${fmt(dkj)} = ${fmt(sum)}</strong>. ¡Sí, encontramos un atajo! Anotamos costo <strong>${fmt(sum)}</strong> en D y escala <strong>${k}</strong> en P.`;
+              takeaway = `✅ D[${i}, ${j}] ← ${fmt(sum)}  y  P[${i}, ${j}] ← ${k}`;
+            } else {
+              badge = 'No mejora';
+              shortFormula = `${fmt(oldDij)} ≤ ${fmt(dik)} + ${fmt(dkj)} = ${fmt(sum)}`;
+              shortText = `Por ${k} cuesta ${fmt(sum)}, no mejora ${fmt(oldDij)}.`;
+              colloquial = `¿Conviene ir de <strong>${i}</strong> a <strong>${j}</strong> pasando por <strong>${k}</strong>? El desvío cuesta <strong>${fmt(dik)} + ${fmt(dkj)} = ${fmt(sum)}</strong>. Como ya teníamos costo <strong>${fmt(oldDij)}</strong> (igual o más barato), no nos conviene cambiar.`;
+              takeaway = `➖ Se mantiene D[${i}, ${j}] = ${fmt(oldDij)} y P[${i}, ${j}] = ${oldPij}.`;
+            }
+
+            steps.push({
+              type: 'eval',
+              k, i, j,
+              D: cloneM(D), P: cloneM(P),
+              prevD, prevP,
+              oldDij, oldPij, dik, dkj, sum,
+              improved,
+              activeLines,
+              badge,
+              shortFormula,
+              shortText,
+              formalIndices: `k = ${k},  i = ${i},  j = ${j}`,
+              formalFormula: `D[${i},${j}] > D[${i},${k}] + D[${k},${j}]\n${fmt(oldDij)}  >  ${fmt(dik)}  +  ${fmt(dkj)}   ⇒   ${improved ? `SÍ (${fmt(sum)})` : 'NO'}`,
+              colloquial,
+              takeaway
+            });
+          }
+        }
+      }
+
+      // Detectar ciclos negativos en la matriz final
+      let negCycle = false;
+      for (let d = 1; d <= n; d++) {
+        if (D[d][d] < 0) negCycle = true;
+      }
+
+      return { steps, hasNegativeCycle: negCycle };
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* 2. RECONSTRUCCIÓN RECURSIVA DE CAMINOS USANDO P                        */
+    /* ---------------------------------------------------------------------- */
+    function reconstructPath(u, v, D, P) {
+      if (u === v) {
+        return { ok: true, cost: D[u][v], nodes: [u], trace: [`Origen y destino son iguales (${u}). Costo: ${fmt(D[u][v])}.`] };
+      }
+      if (D[u][v] === INF) {
+        return { ok: false, cost: INF, nodes: [], trace: [`D[${u}, ${v}] = ∞. No existe un camino dirigido de ${u} a ${v}.`] };
+      }
+      const trace = [];
+      const visitedGuard = new Set();
+      function build(a, b) {
+        const key = `${a}->${b}`;
+        if (visitedGuard.has(key)) return [a, b];
+        visitedGuard.add(key);
+        const mid = P[a][b];
+        if (mid === 0) {
+          trace.push(`• P[${a}, ${b}] = 0 → Arista directa <strong>${a} → ${b}</strong>`);
+          return [a, b];
+        }
+        trace.push(`• P[${a}, ${b}] = ${mid} → Dividimos en (${a} → ${mid}) y (${mid} → ${b})`);
+        const left = build(a, mid);
+        const right = build(mid, b);
+        return [...left.slice(0, -1), ...right];
+      }
+      const nodes = build(u, v);
+      return { ok: true, cost: D[u][v], nodes, trace };
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* 3. RENDERIZADO DEL GRAFO SVG                                           */
+    /* ---------------------------------------------------------------------- */
+    function renderGraph(step) {
+      const svg = document.getElementById('graph-svg');
+      const n = state.numVertices;
+      const isDark = document.documentElement.classList.contains('dark');
+      const w = 600, h = 280;
+      const pos = {};
+
+      if (n === 4) {
+        pos[1] = { x: 145, y: 68 };
+        pos[2] = { x: 455, y: 68 };
+        pos[3] = { x: 455, y: 212 };
+        pos[4] = { x: 145, y: 212 };
+      } else {
+        const cx = w / 2, cy = h / 2, rx = 205, ry = 98;
+        for (let v = 1; v <= n; v++) {
+          const ang = -Math.PI / 2 + ((v - 1) * 2 * Math.PI) / n;
+          pos[v] = { x: cx + rx * Math.cos(ang), y: cy + ry * Math.sin(ang) };
+        }
+      }
+
+      const edgeSet = new Set(state.edges.map(e => `${e.from}->${e.to}`));
+      const pathEdges = new Set();
+      if (state.highlightPath && state.highlightPath.nodes.length > 1) {
+        const ns = state.highlightPath.nodes;
+        for (let x = 0; x < ns.length - 1; x++) pathEdges.add(`${ns[x]}->${ns[x + 1]}`);
+      }
+
+      let out = `
+        <defs>
+          <marker id="arr-def" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0 1.5 L10 5 L0 8.5 z" fill="${isDark ? '#64748b' : '#64748b'}"/>
+          </marker>
+          <marker id="arr-ik" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1.5 L10 5 L0 8.5 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arr-kj" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1.5 L10 5 L0 8.5 z" fill="#d97706"/>
+          </marker>
+          <marker id="arr-ok" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+            <path d="M0 1.5 L10 5 L0 8.5 z" fill="#059669"/>
+          </marker>
+          <marker id="arr-path" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+            <path d="M0 1.5 L10 5 L0 8.5 z" fill="#7c3aed"/>
+          </marker>
+        </defs>
+      `;
+
+      // Guías punteadas de i -> k -> j
+      if (step && step.type === 'eval' && step.i !== step.j && step.i !== step.k && step.j !== step.k && step.dik !== INF && step.dkj !== INF) {
+        const pi = pos[step.i], pk = pos[step.k], pj = pos[step.j];
+        out += `
+          <line x1="${pi.x}" y1="${pi.y}" x2="${pk.x}" y2="${pk.y}" stroke="${step.improved ? '#059669' : '#3b82f6'}" stroke-width="5" stroke-opacity="0.18" stroke-dasharray="6,4"/>
+          <line x1="${pk.x}" y1="${pk.y}" x2="${pj.x}" y2="${pj.y}" stroke="${step.improved ? '#059669' : '#f59e0b'}" stroke-width="5" stroke-opacity="0.18" stroke-dasharray="6,4"/>
+        `;
+      }
+
+      // Aristas
+      state.edges.forEach(e => {
+        const p1 = pos[e.from], p2 = pos[e.to];
+        if (!p1 || !p2) return;
+        const key = `${e.from}->${e.to}`;
+        const bi = edgeSet.has(`${e.to}->${e.from}`);
+
+        let stroke = isDark ? '#64748b' : '#64748b';
+        let sw = 2.4;
+        let mark = 'arr-def';
+        let pillBg = isDark ? '#0f172a' : '#ffffff';
+        let pillBorder = isDark ? '#334155' : '#cbd5e1';
+        let pillText = isDark ? '#e2e8f0' : '#0f172a';
+
+        if (pathEdges.has(key)) {
+          stroke = '#7c3aed'; sw = 3.8; mark = 'arr-path';
+          pillBg = isDark ? '#2e1065' : '#f5f3ff'; pillBorder = '#7c3aed'; pillText = isDark ? '#ddd6fe' : '#5b21b6';
+        } else if (step && step.type === 'eval' && e.from === step.i && e.to === step.k) {
+          stroke = step.improved ? '#059669' : '#2563eb'; sw = 3.4; mark = step.improved ? 'arr-ok' : 'arr-ik';
+          pillBg = isDark ? '#0f172a' : '#eff6ff'; pillBorder = stroke; pillText = stroke;
+        } else if (step && step.type === 'eval' && e.from === step.k && e.to === step.j) {
+          stroke = step.improved ? '#059669' : '#d97706'; sw = 3.4; mark = step.improved ? 'arr-ok' : 'arr-kj';
+          pillBg = isDark ? '#0f172a' : '#fffbeb'; pillBorder = stroke; pillText = stroke;
+        }
+
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dist, ny = dx / dist;
+        const curve = bi ? 28 : 0;
+        const mx = (p1.x + p2.x) / 2 + nx * curve;
+        const my = (p1.y + p2.y) / 2 + ny * curve;
+
+        const dPath = curve === 0 ? `M${p1.x} ${p1.y} L${p2.x} ${p2.y}` : `M${p1.x} ${p1.y} Q${mx} ${my} ${p2.x} ${p2.y}`;
+        const lx = curve === 0 ? p1.x * 0.5 + p2.x * 0.5 + nx * 13 : (p1.x + 2 * mx + p2.x) / 4;
+        const ly = curve === 0 ? p1.y * 0.5 + p2.y * 0.5 + ny * 13 : (p1.y + 2 * my + p2.y) / 4;
+
+        out += `
+          <g class="svg-edge">
+            <path d="${dPath}" fill="none" stroke="${stroke}" stroke-width="${sw}" marker-end="url(#${mark})"/>
+            <rect x="${lx - 15}" y="${ly - 11}" width="30" height="22" rx="7" fill="${pillBg}" stroke="${pillBorder}" stroke-width="1.6"/>
+            <text x="${lx}" y="${ly + 4.5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="${pillText}">${e.weight}</text>
+          </g>
+        `;
+      });
+
+      // Nodos
+      for (let v = 1; v <= n; v++) {
+        const p = pos[v];
+        let fill = isDark ? '#1e293b' : '#ffffff';
+        let stroke = isDark ? '#94a3b8' : '#334155';
+        let txt = isDark ? '#f8fafc' : '#0f172a';
+        let sw = 2.6;
+
+        if (step && step.type === 'eval') {
+          if (v === step.k) { fill = isDark ? '#451a03' : '#fef3c7'; stroke = '#d97706'; txt = isDark ? '#fde68a' : '#92400e'; sw = 3.6; }
+          else if (v === step.i) { fill = isDark ? '#172554' : '#dbeafe'; stroke = '#2563eb'; txt = isDark ? '#bfdbfe' : '#1e40af'; sw = 3.6; }
+          else if (v === step.j) { fill = isDark ? '#022c22' : '#d1fae5'; stroke = '#059669'; txt = isDark ? '#a7f3d0' : '#065f46'; sw = 3.6; }
+        }
+        if (state.highlightPath && state.highlightPath.nodes.includes(v)) {
+          stroke = '#7c3aed'; sw = 4;
+        }
+
+        out += `
+          <g class="svg-node" transform="translate(${p.x}, ${p.y})">
+            <circle r="23" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+            <text y="5.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800" fill="${txt}">${v}</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* 4. RENDERIZADO DE MATRICES D Y P                                       */
+    /* ---------------------------------------------------------------------- */
+    function renderMatrices(step) {
+      const n = state.numVertices;
+      document.getElementById('tag-dk').textContent = `D⁽${step.k}⁾`;
+      document.getElementById('tag-pk').textContent = `P⁽${step.k}⁾`;
+
+      function buildTable(matrix, prevMatrix, isD) {
+        let html = `<thead><tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs font-bold">`;
+        html += `<th class="min-w-[36px] min-h-[38px] p-1.5 border-r border-slate-200 dark:border-slate-700 text-slate-400">${isD ? 'D' : 'P'}</th>`;
+        for (let c = 1; c <= n; c++) {
+          const isJ = step.type === 'eval' && step.j === c;
+          const isK = step.type === 'eval' && step.k === c;
+          let cls = 'min-w-[44px] p-1.5 ';
+          if (isJ) cls += 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200';
+          else if (isK) cls += 'bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200';
+          html += `<th class="${cls}">${c}</th>`;
+        }
+        html += `</tr></thead><tbody>`;
+
+        for (let r = 1; r <= n; r++) {
+          const isRowI = step.type === 'eval' && step.i === r;
+          const isRowK = step.type === 'eval' && step.k === r;
+          html += `<tr class="border-b border-slate-100 dark:border-slate-800 last:border-b-0">`;
+          let thCls = 'p-1.5 border-r border-slate-200 dark:border-slate-700 font-bold text-xs bg-slate-50 dark:bg-slate-800/70 ';
+          if (isRowI) thCls = 'p-1.5 border-r border-slate-200 dark:border-slate-700 font-bold text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-900 dark:text-blue-200 ';
+          else if (isRowK) thCls = 'p-1.5 border-r border-slate-200 dark:border-slate-700 font-bold text-xs bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 ';
+          html += `<th class="${thCls}">${r}</th>`;
+
+          for (let c = 1; c <= n; c++) {
+            const val = matrix[r][c];
+            const valStr = isD ? fmt(val) : String(val);
+            const isTarget = step.type === 'eval' && step.i === r && step.j === c;
+            const isIK = isD && step.type === 'eval' && step.i === r && step.k === c && !isTarget;
+            const isKJ = isD && step.type === 'eval' && step.k === r && step.j === c && !isTarget;
+            const isCrossK = step.type === 'eval' && (step.k === r || step.k === c);
+            const isNegDiag = isD && r === c && val < 0;
+
+            let cls = 'min-h-[44px] h-[44px] px-1.5 text-sm sm:text-base cursor-pointer select-none transition-colors ';
+            let inner = valStr;
+
+            if (isTarget && step.improved) {
+              const oldV = isD ? fmt(prevMatrix[r][c]) : String(prevMatrix[r][c]);
+              cls += 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-extrabold ring-2 ring-inset ring-emerald-500 cell-improved-anim ';
+              inner = `<span class="line-through text-rose-500 text-xs mr-1">${oldV}</span><span>${valStr}</span>`;
+            } else if (isTarget) {
+              cls += 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-200 font-bold ring-2 ring-inset ring-indigo-500 ';
+            } else if (isIK) {
+              cls += 'bg-blue-100/90 dark:bg-blue-900/40 text-blue-900 dark:text-blue-200 font-bold ring-2 ring-inset ring-blue-400 ';
+            } else if (isKJ) {
+              cls += 'bg-amber-100/90 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-bold ring-2 ring-inset ring-amber-400 ';
+            } else if (isNegDiag) {
+              cls += 'bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-200 font-bold ';
+            } else if (isCrossK) {
+              cls += 'bg-amber-50/40 dark:bg-amber-950/15 ';
+            } else if (r === c) {
+              cls += 'text-slate-400 dark:text-slate-500 ';
+            }
+
+            html += `<td class="${cls}" data-r="${r}" data-c="${c}">${inner}</td>`;
+          }
+          html += `</tr>`;
+        }
+        return html + `</tbody>`;
+      }
+
+      const td = document.getElementById('table-d');
+      const tp = document.getElementById('table-p');
+      td.innerHTML = buildTable(step.D, step.prevD, true);
+      tp.innerHTML = buildTable(step.P, step.prevP, false);
+
+      // Tocar una celda salta al paso de ese par (o resalta el camino)
+      [td, tp].forEach(tbl => {
+        tbl.querySelectorAll('td[data-r]').forEach(cell => {
+          cell.addEventListener('click', () => {
+            const r = Number(cell.dataset.r);
+            const c = Number(cell.dataset.c);
+            document.getElementById('path-from').value = r;
+            document.getElementById('path-to').value = c;
+            updatePathUI(true);
+            const curK = step.k || 1;
+            const foundIdx = state.filteredSteps.findIndex(s => s.type === 'eval' && s.k === curK && s.i === r && s.j === c);
+            if (foundIdx !== -1) {
+              stopPlay();
+              state.currentIndex = foundIdx;
+              renderStep();
+            }
+          });
+        });
+      });
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* 5. ACTUALIZACIÓN GENERAL DE INTERFAZ                                   */
+    /* ---------------------------------------------------------------------- */
+    function renderStep() {
+      const total = state.filteredSteps.length;
+      if (!total) return;
+      state.currentIndex = Math.max(0, Math.min(state.currentIndex, total - 1));
+      const step = state.filteredSteps[state.currentIndex];
+
+      // Header pill
+      document.getElementById('header-status-pill').textContent =
+        step.type === 'init' ? 'Inicio' : `K=${step.k} · ${step.i}→${step.j}`;
+
+      // Resumen instantáneo debajo del grafo
+      document.getElementById('summary-formula').textContent = step.shortFormula;
+      document.getElementById('summary-text').textContent = step.shortText;
+      const sBadge = document.getElementById('summary-badge');
+      sBadge.textContent = step.badge;
+      sBadge.className = step.improved
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+
+      // Panel Detalle
+      document.getElementById('cmp-direct-route').textContent = step.type === 'eval' ? `${step.i} → ${step.j}` : 'i → j';
+      document.getElementById('cmp-direct-val').textContent = step.type === 'eval' ? fmt(step.oldDij) : '—';
+      document.getElementById('cmp-via-route').textContent = step.type === 'eval' ? `${step.i} → ${step.k} → ${step.j}` : 'i → k → j';
+      document.getElementById('cmp-via-val').textContent = step.type === 'eval' ? fmt(step.sum) : '—';
+      document.getElementById('detail-indices').textContent = step.formalIndices;
+      document.getElementById('detail-formula').innerHTML = step.formalFormula.replace(/\n/g, '<br/>');
+      document.getElementById('detail-colloquial').innerHTML = step.colloquial;
+      document.getElementById('detail-takeaway').textContent = step.takeaway;
+
+      // Código
+      document.getElementById('code-badges').innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">k=${step.k}</span>
+        <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">i=${step.i ?? '-'}</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">j=${step.j ?? '-'}</span>
+      `;
+      document.querySelectorAll('#pseudocode .code-line').forEach(el => {
+        const ln = Number(el.dataset.line);
+        if (step.activeLines.includes(ln)) {
+          el.classList.add('bg-indigo-600/40', 'border-l-2', 'border-amber-400', 'text-white');
+        } else {
+          el.classList.remove('bg-indigo-600/40', 'border-l-2', 'border-amber-400', 'text-white');
+        }
+      });
+
+      // Sliders y botones (móvil + desktop)
+      ['mobile', 'desktop'].forEach(prefix => {
+        const sl = document.getElementById(`${prefix}-slider`);
+        sl.max = Math.max(0, total - 1);
+        sl.value = state.currentIndex;
+        document.getElementById(`${prefix}-step-label`).textContent = `${state.currentIndex} / ${total - 1}`;
+        document.getElementById(`${prefix}-btn-prev`).disabled = state.currentIndex === 0;
+        document.getElementById(`${prefix}-btn-next`).disabled = state.currentIndex === total - 1;
+      });
+
+      // Chips K activos
+      document.querySelectorAll('.k-chip').forEach(btn => {
+        const kv = Number(btn.dataset.k);
+        const active = step.k === kv;
+        btn.className = active
+          ? 'k-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-xs'
+          : 'k-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+      });
+
+      renderGraph(step);
+      renderMatrices(step);
+      updatePathUI(false);
+    }
+
+    function updatePathUI(highlight) {
+      const u = Number(document.getElementById('path-from').value);
+      const v = Number(document.getElementById('path-to').value);
+      const step = state.filteredSteps[state.currentIndex] || state.allSteps[0];
+      const res = reconstructPath(u, v, step.D, step.P);
+
+      if (highlight) {
+        state.highlightPath = res.ok ? { nodes: res.nodes } : null;
+        renderGraph(step);
+      }
+
+      const out = document.getElementById('path-output');
+      if (!res.ok) {
+        out.innerHTML = `<div class="font-bold text-rose-600 dark:text-rose-400">Sin camino de ${u} a ${v} (∞)</div><div>${res.trace[0]}</div>`;
+      } else {
+        out.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-700">
+            <span class="font-mono font-extrabold px-2.5 py-0.5 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-900 dark:text-purple-200">${res.nodes.join(' → ')}</span>
+            <span class="font-mono font-bold px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200">Costo: ${fmt(res.cost)}</span>
+          </div>
+          <div class="space-y-1 pt-1">${res.trace.map(t => `<div>${t}</div>`).join('')}</div>
+        `;
+      }
+    }
+
+    function buildKChipsAndSelects() {
+      const n = state.numVertices;
+      const htmlChips = `<button data-k="0" class="k-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold">Inicio</button>` +
+        Array.from({ length: n }, (_, idx) => `<button data-k="${idx + 1}" class="k-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold">K=${idx + 1}</button>`).join('');
+
+      document.getElementById('mobile-k-chips').innerHTML = htmlChips;
+      document.getElementById('desktop-k-chips').innerHTML = htmlChips;
+
+      document.querySelectorAll('.k-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          const kv = Number(btn.dataset.k);
+          const idx = state.filteredSteps.findIndex(s => s.k === kv);
+          if (idx !== -1) {
+            state.currentIndex = idx;
+            renderStep();
+          }
+        });
+      });
+
+      ['path-from', 'path-to', 'edge-u', 'edge-v'].forEach(id => {
+        const sel = document.getElementById(id);
+        const prev = Number(sel.value);
+        sel.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">Vértice ${i + 1}</option>`).join('');
+        sel.value = prev >= 1 && prev <= n ? prev : (id === 'path-to' || id === 'edge-v' ? Math.min(n, id === 'path-to' ? n : 2) : 1);
+      });
+
+      document.getElementById('editor-v-count').textContent = n;
+      document.getElementById('btn-del-v').disabled = n <= 3;
+      document.getElementById('btn-add-v').disabled = n >= 6;
+      document.getElementById('editor-e-count').textContent = `${state.edges.length} aristas`;
+      document.getElementById('editor-edges-list').innerHTML = state.edges.map((e, i) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs">
+          <strong>${e.from}→${e.to}</strong> (${e.weight})
+          <button onclick="deleteEdge(${i})" class="text-rose-500 font-bold pl-1">✕</button>
+        </span>
+      `).join('');
+    }
+
+    function applyFilter(preserve = true) {
+      const prev = preserve ? state.filteredSteps[state.currentIndex] : null;
+      state.filteredSteps = state.onlyChanges
+        ? state.allSteps.filter((s, idx) => idx === 0 || s.improved || idx === state.allSteps.length - 1)
+        : [...state.allSteps];
+      if (prev) {
+        const exact = state.filteredSteps.indexOf(prev);
+        state.currentIndex = exact !== -1 ? exact : 0;
+      } else {
+        state.currentIndex = 0;
+      }
+      renderStep();
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.presetKey = key;
+      state.numVertices = p.vertices;
+      state.edges = p.edges.map(e => ({ ...e }));
+      document.getElementById('header-preset-short').textContent = p.name;
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.preset === key;
+        btn.className = active
+          ? 'preset-btn w-full min-h-[50px] px-4 py-2.5 rounded-2xl text-left border flex items-center justify-between bg-indigo-600 text-white border-indigo-600'
+          : 'preset-btn w-full min-h-[50px] px-4 py-2.5 rounded-2xl text-left border flex items-center justify-between bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
+      });
+      recompute();
+      closeAllSheets();
+    }
+
+    function recompute() {
+      stopPlay();
+      state.highlightPath = null;
+      const res = computeFloydSteps(state.numVertices, state.edges);
+      state.allSteps = res.steps;
+      state.hasNegativeCycle = res.hasNegativeCycle;
+      document.getElementById('negative-cycle-banner').classList.toggle('hidden', !res.hasNegativeCycle);
+      buildKChipsAndSelects();
+      applyFilter(false);
+    }
+
+    function deleteEdge(i) {
+      state.edges.splice(i, 1);
+      document.getElementById('header-preset-short').textContent = 'Personalizado';
+      recompute();
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* 6. NAVEGACIÓN, AUTO-PLAY, SHEETS Y TABS                                */
+    /* ---------------------------------------------------------------------- */
+    function prevStep() {
+      stopPlay();
+      if (state.currentIndex > 0) { state.currentIndex--; renderStep(); }
+    }
+    function nextStep() {
+      stopPlay();
+      if (state.currentIndex < state.filteredSteps.length - 1) { state.currentIndex++; renderStep(); }
+    }
+    function resetToStart() {
+      stopPlay();
+      state.currentIndex = 0;
+      renderStep();
+    }
+    function togglePlay() {
+      state.isPlaying ? stopPlay() : startPlay();
+    }
+    function startPlay() {
+      if (state.currentIndex >= state.filteredSteps.length - 1) state.currentIndex = 0;
+      state.isPlaying = true;
+      ['mobile', 'desktop'].forEach(p => {
+        document.getElementById(`${p}-play-icon`).textContent = '⏸';
+        document.getElementById(`${p}-play-text`).textContent = p === 'mobile' ? 'Pausa' : 'Pausar';
+      });
+      state.playTimer = setInterval(() => {
+        if (state.currentIndex < state.filteredSteps.length - 1) {
+          state.currentIndex++; renderStep();
+        } else {
+          stopPlay();
+        }
+      }, SPEEDS[state.speedIdx].ms);
+    }
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+      ['mobile', 'desktop'].forEach(p => {
+        document.getElementById(`${p}-play-icon`).textContent = '▶';
+        document.getElementById(`${p}-play-text`).textContent = p === 'mobile' ? 'Play' : 'Reproducir';
+      });
+    }
+    function cycleSpeed() {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      document.querySelectorAll('.speed-label-btn').forEach(b => b.textContent = SPEEDS[state.speedIdx].label);
+      if (state.isPlaying) { stopPlay(); startPlay(); }
+    }
+
+    function openSheet(id) {
+      closeAllSheets();
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+      const s = document.getElementById(id);
+      s.classList.remove('hidden');
+      s.classList.add('sheet-open');
+    }
+    function closeAllSheets() {
+      document.getElementById('sheet-backdrop').classList.add('hidden');
+      ['sheet-tools', 'sheet-editor', 'sheet-glossary'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('sheet-open');
+      });
+    }
+
+    function setMobileTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.mobile-tab-btn').forEach(b => {
+        const act = b.dataset.tab === tab;
+        b.className = act
+          ? 'mobile-tab-btn min-h-[44px] rounded-xl text-xs font-bold transition bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+          : 'mobile-tab-btn min-h-[44px] rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300';
+      });
+      ['matrices', 'detalle', 'codigo', 'caminos'].forEach(name => {
+        const el = document.getElementById(`panel-${name}`);
+        el.classList.toggle('hidden', name !== tab);
+      });
+    }
+
+    function setMatrixView(mode) {
+      state.matrixView = mode;
+      document.querySelectorAll('.matrix-view-btn').forEach(b => {
+        const act = b.dataset.mview === mode;
+        b.className = act
+          ? 'matrix-view-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+          : 'matrix-view-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300';
+      });
+      const wd = document.getElementById('wrapper-matrix-d');
+      const wp = document.getElementById('wrapper-matrix-p');
+      const grid = document.getElementById('matrices-grid');
+      wd.classList.toggle('hidden', mode === 'P');
+      wp.classList.toggle('hidden', mode === 'D');
+      grid.className = mode === 'both' ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4';
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* 7. INICIALIZACIÓN                                                      */
+    /* ---------------------------------------------------------------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema claro/oscuro
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+        document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+        renderStep();
+      });
+
+      // Expandir / ocultar grafo
+      document.getElementById('btn-expand-graph').addEventListener('click', (e) => {
+        state.graphExpanded = !state.graphExpanded;
+        const svg = document.getElementById('graph-svg');
+        svg.classList.toggle('h-[320px]', state.graphExpanded);
+        svg.classList.toggle('h-[215px]', !state.graphExpanded);
+        e.target.textContent = state.graphExpanded ? 'Reducir' : 'Ampliar';
+      });
+      document.getElementById('btn-toggle-graph').addEventListener('click', (e) => {
+        state.graphHidden = !state.graphHidden;
+        document.getElementById('graph-body').classList.toggle('hidden', state.graphHidden);
+        e.target.textContent = state.graphHidden ? 'Mostrar' : 'Ocultar';
+      });
+
+      // Tabs móvil & vista de matrices
+      document.querySelectorAll('.mobile-tab-btn').forEach(b => b.addEventListener('click', () => setMobileTab(b.dataset.tab)));
+      document.querySelectorAll('.matrix-view-btn').forEach(b => b.addEventListener('click', () => setMatrixView(b.dataset.mview)));
+
+      // Sliders y toggle Solo cambios
+      ['mobile', 'desktop'].forEach(p => {
+        document.getElementById(`${p}-slider`).addEventListener('input', e => {
+          stopPlay();
+          state.currentIndex = Number(e.target.value);
+          renderStep();
+        });
+        document.getElementById(`${p}-chk-changes`).addEventListener('change', e => {
+          stopPlay();
+          state.onlyChanges = e.target.checked;
+          document.getElementById('mobile-chk-changes').checked = state.onlyChanges;
+          document.getElementById('desktop-chk-changes').checked = state.onlyChanges;
+          applyFilter(true);
+        });
+      });
+
+      // Presets y Editor
+      document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+      document.getElementById('btn-add-v').addEventListener('click', () => {
+        if (state.numVertices < 6) { state.numVertices++; document.getElementById('header-preset-short').textContent = 'Personalizado'; recompute(); }
+      });
+      document.getElementById('btn-del-v').addEventListener('click', () => {
+        if (state.numVertices > 3) {
+          const rm = state.numVertices--;
+          state.edges = state.edges.filter(e => e.from !== rm && e.to !== rm);
+          document.getElementById('header-preset-short').textContent = 'Personalizado';
+          recompute();
+        }
+      });
+      document.getElementById('btn-save-edge').addEventListener('click', () => {
+        const u = Number(document.getElementById('edge-u').value);
+        const v = Number(document.getElementById('edge-v').value);
+        const w = Number(document.getElementById('edge-w').value);
+        const err = document.getElementById('editor-error');
+        if (u === v) { err.textContent = 'Origen y destino deben ser distintos.'; err.classList.remove('hidden'); return; }
+        if (Number.isNaN(w) || w < -50 || w > 99) { err.textContent = 'Ingresá un peso entre -50 y 99.'; err.classList.remove('hidden'); return; }
+        err.classList.add('hidden');
+        const ex = state.edges.find(e => e.from === u && e.to === v);
+        if (ex) ex.weight = w; else state.edges.push({ from: u, to: v, weight: w });
+        document.getElementById('header-preset-short').textContent = 'Personalizado';
+        recompute();
+      });
+
+      // Reconstructor de caminos
+      document.getElementById('btn-highlight-path').addEventListener('click', () => updatePathUI(true));
+      document.getElementById('btn-clear-path').addEventListener('click', () => {
+        state.highlightPath = null;
+        renderGraph(state.filteredSteps[state.currentIndex]);
+      });
+      document.getElementById('path-from').addEventListener('change', () => updatePathUI(true));
+      document.getElementById('path-to').addEventListener('change', () => updatePathUI(true));
+
+      // Swipe horizontal en Detalle (móvil)
+      let tx = 0;
+      const swipeEl = document.getElementById('swipe-detail-area');
+      swipeEl.addEventListener('touchstart', e => { tx = e.changedTouches[0].screenX; }, { passive: true });
+      swipeEl.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].screenX - tx;
+        if (Math.abs(dx) > 48) { dx < 0 ? nextStep() : prevStep(); }
+      }, { passive: true });
+
+      // Atajos de teclado en desktop
+      document.addEventListener('keydown', e => {
+        if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowRight') nextStep();
+        if (e.key === 'ArrowLeft') prevStep();
+      });
+
+      // Cargar ejemplo oficial de la Clase 14
+      loadPreset('clase14');
+    });
+  </script>
+</body>
+</html>

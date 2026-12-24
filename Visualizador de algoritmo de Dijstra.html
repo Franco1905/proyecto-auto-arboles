@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Dijkstra · AyED (UNLP) Unidad 6</title>
+  <style>
+    /* =====================================================================
+       VARIABLES Y TEMA CLARO / OSCURO
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-code: #0f172a;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-code: #e2e8f0;
+
+      /* Colores semánticos sincronizados */
+      --origin: #4f46e5;
+      --origin-bg: #eef2ff;
+      --origin-text: #3730a3;
+      --u: #d97706;
+      --u-bg: #fef3c7;
+      --u-text: #92400e;
+      --w: #2563eb;
+      --w-bg: #dbeafe;
+      --w-text: #1e40af;
+      --ok: #059669;
+      --ok-bg: #d1fae5;
+      --ok-text: #065f46;
+      --known: #0d9488;
+      --known-bg: #ccfbf1;
+      --known-text: #115e59;
+      --err: #dc2626;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+      --spt: #7c3aed;
+      --spt-bg: #f3e8ff;
+      --spt-text: #5b21b6;
+
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-code: #e2e8f0;
+
+      --origin: #818cf8;
+      --origin-bg: #1e1b4b;
+      --origin-text: #c7d2fe;
+      --u: #f59e0b;
+      --u-bg: #451a03;
+      --u-text: #fde68a;
+      --w: #60a5fa;
+      --w-bg: #172554;
+      --w-text: #bfdbfe;
+      --ok: #10b981;
+      --ok-bg: #022c22;
+      --ok-text: #a7f3d0;
+      --known: #2dd4bf;
+      --known-bg: #042f2e;
+      --known-text: #99f6e4;
+      --err: #f87171;
+      --err-bg: #450a0a;
+      --err-text: #fecaca;
+      --spt: #a78bfa;
+      --spt-bg: #2e1065;
+      --spt-text: #ddd6fe;
+
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg-page);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    /* Evita zoom automático en iOS */
+    input[type="number"], input[type="text"], select {
+      font-size: 16px;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       HEADER STICKY COMPACTO (~56px)
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding-top: env(safe-area-inset-top);
+      background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      height: 56px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .status-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 17px;
+    }
+
+    .menu-btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--origin);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       LAYOUT PRINCIPAL (MOBILE-FIRST / 2 COLUMNAS EN ESCRITORIO)
+       ===================================================================== */
+    .main-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 12px calc(188px + env(safe-area-inset-bottom));
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-body {
+      padding: 12px 14px;
+    }
+
+    .btn-xs {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Alerta negativa */
+    .alert-banner {
+      max-width: 1440px;
+      margin: 10px auto 0;
+      padding: 0 12px;
+    }
+    .alert-box {
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid var(--err);
+      font-size: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    /* =====================================================================
+       GRAFO SVG INTERACTIVO
+       ===================================================================== */
+    .legend-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .legend-strip::-webkit-scrollbar { display: none; }
+
+    .leg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .graph-stage {
+      background: var(--bg-card);
+      position: relative;
+    }
+
+    #graph-svg {
+      display: block;
+      width: 100%;
+      height: 250px;
+      transition: height 0.25s ease;
+      user-select: none;
+    }
+    #graph-svg.expanded {
+      height: 360px;
+    }
+    .node-group {
+      cursor: grab;
+      touch-action: none;
+    }
+    .node-group:active {
+      cursor: grabbing;
+    }
+
+    /* =====================================================================
+       TARJETA RESUMEN INMEDIATA
+       ===================================================================== */
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .summary-formula {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-init { background: var(--origin-bg); color: var(--origin-text); }
+    .badge-u { background: var(--u-bg); color: var(--u-text); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-skip { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border); }
+    .badge-known { background: var(--known-bg); color: var(--known-text); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err); }
+
+    .summary-text {
+      font-size: 13px;
+      color: var(--text);
+      margin: 0;
+    }
+
+    /* =====================================================================
+       PESTAÑAS TÁCTILES
+       ===================================================================== */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      min-height: 42px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--origin);
+      color: #fff;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: var(--bg-page);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--origin);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* =====================================================================
+       TABLA OFICIAL AyED (Dv, Pv, Conoc)
+       ===================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table.dijkstra-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+    }
+    table.dijkstra-table th {
+      padding: 8px 6px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    table.dijkstra-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+    table.dijkstra-table tr:last-child td { border-bottom: none; }
+    table.dijkstra-table tr.row-u { background: var(--u-bg); color: var(--u-text); }
+    table.dijkstra-table tr.row-w { background: var(--w-bg); color: var(--w-text); }
+    table.dijkstra-table tr.row-ok { background: var(--ok-bg); color: var(--ok-text); }
+    table.dijkstra-table tr.row-err { background: var(--err-bg); color: var(--err-text); }
+
+    .hist-old {
+      text-decoration: line-through;
+      opacity: 0.55;
+      margin-right: 4px;
+      font-size: 11px;
+    }
+    .hist-cur {
+      font-weight: 800;
+    }
+    .conoc-pill {
+      display: inline-block;
+      min-width: 22px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .conoc-0 { background: var(--bg-page); color: var(--text-muted); border: 1px solid var(--border); }
+    .conoc-1 { background: var(--known-bg); color: var(--known-text); }
+
+    /* =====================================================================
+       MIN-HEAP (VARIANTE LAZY CLASE 14)
+       ===================================================================== */
+    .heap-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .heap-item {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .heap-item.top {
+      background: var(--u-bg);
+      border-color: var(--u);
+      color: var(--u-text);
+    }
+    .heap-item.new {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: var(--ok-text);
+    }
+    .heap-item.stale {
+      opacity: 0.55;
+      text-decoration: line-through;
+      border-style: dashed;
+    }
+    .heap-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* =====================================================================
+       PSEUDOCÓDIGO OFICIAL CLASE 14
+       ===================================================================== */
+    .code-card {
+      background: var(--bg-code);
+      color: var(--text-code);
+      border-radius: var(--radius);
+      border: 1px solid #1e293b;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .code-header {
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+    }
+    pre.pseudo {
+      margin: 0;
+      padding: 10px 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .code-line {
+      display: flex;
+      gap: 8px;
+      padding: 1px 8px;
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+      white-space: pre;
+    }
+    .code-line.active {
+      background: rgba(99, 102, 241, 0.28);
+      border-left-color: #f59e0b;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .code-line.active-err {
+      background: rgba(220, 38, 38, 0.32);
+      border-left-color: #f87171;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .ln {
+      color: #64748b;
+      min-width: 24px;
+      user-select: none;
+    }
+    .kw { color: #c084fc; }
+    .fn { color: #38bdf8; }
+    .cm { color: #64748b; }
+    .code-foot {
+      padding: 8px 14px;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      color: #94a3b8;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    /* =====================================================================
+       PANEL DETALLE Y TRADUCCIÓN COLOQUIAL
+       ===================================================================== */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cmp-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+    .cmp-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+    .cmp-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; margin: 2px 0; }
+    .cmp-sub { font-size: 10px; color: var(--text-muted); line-height: 1.25; }
+
+    .explain-box {
+      background: var(--u-bg);
+      color: var(--text);
+      border: 1px solid color-mix(in srgb, var(--u) 40%, transparent);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .explain-box strong { color: var(--u-text); }
+
+    /* =====================================================================
+       RECONSTRUCTOR DE CAMINOS
+       ===================================================================== */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chip.active {
+      background: var(--spt);
+      border-color: var(--spt);
+      color: #fff;
+    }
+    .path-result {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    /* =====================================================================
+       BOTTOM DOCK FIJO (CONTROLES CÓMODOS PARA EL PULGAR)
+       ===================================================================== */
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+    }
+    .dock-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .dock-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .dock-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"].step-slider {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      accent-color: var(--origin);
+      cursor: pointer;
+    }
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      min-width: 48px;
+      text-align: right;
+    }
+    .dock-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr 0.75fr;
+      gap: 7px;
+    }
+    .dock-btn {
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .dock-btn.primary {
+      background: var(--origin);
+      border-color: var(--origin);
+      color: #fff;
+    }
+    .dock-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* =====================================================================
+       BOTTOM SHEET (MENÚ: EJEMPLOS, EDITOR, DICCIONARIO)
+       ===================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(2px);
+      z-index: 40;
+    }
+    .sheet {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-width: 680px;
+      margin: 0 auto;
+      max-height: 86dvh;
+      background: var(--bg-card);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border: 1px solid var(--border);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 10px auto 6px;
+    }
+    .sheet-head {
+      padding: 6px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px 16px 0;
+    }
+    .sheet-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .preset-card {
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .preset-card.active {
+      border-color: var(--origin);
+      background: var(--origin-bg);
+      color: var(--origin-text);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      min-height: 42px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .dict-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .dict-item {
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    /* =====================================================================
+       ESCRITORIO (>= 1024px): 2 COLUMNAS
+       ===================================================================== */
+    @media (min-width: 1024px) {
+      .main-container {
+        padding: 16px 20px 140px;
+      }
+      .layout-grid {
+        grid-template-columns: 1.02fr 0.98fr;
+        gap: 16px;
+      }
+      #graph-svg {
+        height: 310px;
+      }
+      #graph-svg.expanded {
+        height: 420px;
+      }
+      .dock-inner {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+      }
+      .dock-top {
+        flex: 1.2;
+        min-width: 0;
+      }
+      .dock-slider-row {
+        flex: 1;
+      }
+      .dock-buttons {
+        flex: 0.9;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       1. HEADER STICKY COMPACTO
+       ====================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">D/P</div>
+        <div class="brand-text">
+          <div class="brand-title">Dijkstra · AyED U6</div>
+          <div class="brand-sub" id="header-preset-name">Clásico dirigido (7 vértices)</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="status-chip" id="header-status">s=1 · 0/0</span>
+        <button class="icon-btn" id="btn-theme" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌙</button>
+        <button class="menu-btn" id="btn-open-menu">☰ Menú</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner de alerta por peso negativo / fallo -->
+  <div class="alert-banner hidden" id="neg-alert-banner">
+    <div class="alert-box">
+      <span style="font-size:16px">⚠️</span>
+      <div>
+        <strong>Atención: grafo con arista negativa.</strong>
+        Dijkstra asume pesos <strong>no negativos (c(u,w) ≥ 0)</strong>. Si ya marcó un vértice como <code>Conoc = 1</code>, ignora mejoras posteriores que lleguen por pesos negativos. Revisá la pestaña <strong>Caminos</strong> para ver la comparación contra el costo real.
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       2. CONTENIDO PRINCIPAL
+       ====================================================================== -->
+  <main class="main-container">
+    <div class="layout-grid">
+
+      <!-- COLUMNA IZQUIERDA: Grafo + Resumen + Pseudocódigo (en escritorio) -->
+      <div class="col-left">
+
+        <!-- Tarjeta del Grafo SVG -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>Grafo G = (V, E)</span>
+              <span class="badge badge-init mono" id="graph-meta">Dirigido · |V|=7 |E|=12</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-xs" id="btn-expand-graph">Expandir</button>
+            </div>
+          </div>
+          <div class="legend-strip">
+            <span class="leg-pill"><span class="dot" style="background:var(--origin)"></span>Origen s</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--u)"></span>Actual u</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--w)"></span>Adyacente w</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--ok)"></span>Mejora</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--known)"></span>Conoc=1 ✓</span>
+            <span class="leg-pill"><span class="dot" style="background:var(--spt)"></span>Árbol SPT</span>
+          </div>
+          <div class="graph-stage">
+            <svg id="graph-svg" viewBox="0 0 600 340"></svg>
+          </div>
+        </section>
+
+        <!-- Tarjeta Resumen Inmediata -->
+        <section class="card">
+          <div class="card-body">
+            <div class="summary-top">
+              <div class="summary-formula" id="summary-formula">Dv = ∞ · Pv = 0 · Ds = 0</div>
+              <span class="badge badge-init" id="summary-badge">Inicialización</span>
+            </div>
+            <p class="summary-text" id="summary-text">Arrancamos sin conocer caminos a otros vértices, solo sabemos que llegar al origen s cuesta 0.</p>
+          </div>
+        </section>
+
+        <!-- Pseudocódigo Oficial Clase 14 (visible aquí en escritorio y también en pestaña Detalle en móvil) -->
+        <section class="code-card" id="desktop-code-card">
+          <div class="code-header">
+            <span>Pseudocódigo Oficial · Clase 14</span>
+            <span class="mono" id="code-vars">u=- · w=-</span>
+          </div>
+          <pre class="pseudo" id="pseudo-block"></pre>
+          <div class="code-foot" id="code-foot">
+            <strong>Nota de notación:</strong> <code>w</code> en la firma es la función de pesos; dentro del bucle <code>w</code> es el vértice adyacente y <code>c(u,w)</code> es el costo de la arista <code>(u,w)</code>.
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUMNA DERECHA: Pestañas (Tabla/Heap, Detalle, Caminos) -->
+      <div class="col-right">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="tabla">Tabla y Heap</button>
+          <button class="tab-btn" data-tab="detalle">Detalle</button>
+          <button class="tab-btn" data-tab="caminos">Caminos</button>
+        </div>
+
+        <!-- PANEL: TABLA Y HEAP -->
+        <div id="tab-tabla" class="card">
+          <div class="card-header">
+            <span class="card-title">Seguimiento oficial AyED</span>
+            <div class="seg-control">
+              <button class="seg-btn active" data-view="ambas">Ambas</button>
+              <button class="seg-btn" data-view="tabla">Solo Tabla</button>
+              <button class="seg-btn" data-view="heap">Solo Heap</button>
+            </div>
+          </div>
+          <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+            <!-- Tabla oficial -->
+            <div id="wrap-tabla">
+              <div class="table-wrap">
+                <table class="dijkstra-table" id="dijkstra-table">
+                  <thead>
+                    <tr>
+                      <th>Iter.</th>
+                      <th>V</th>
+                      <th>Dv (historial)</th>
+                      <th>Pv (previo)</th>
+                      <th>Conoc</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="heap-note">
+                <code>Conoc</code> (0 = desconocido, 1 = conocido) equivale a <code>Visitado</code>. <code>Pv = 0</code> significa "sin previo" (convención Clase 14). Tocá una fila para ver su camino en la pestaña <strong>Caminos</strong>.
+              </p>
+            </div>
+
+            <!-- Min-Heap lazy -->
+            <div id="wrap-heap">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:12px;">Cola de prioridad (Min-Heap · variante lazy)</strong>
+                <span class="mono" style="font-size:11px; color:var(--text-muted);" id="heap-size">0 entradas</span>
+              </div>
+              <div class="heap-list" id="heap-list"></div>
+              <p class="heap-note">
+                En la variante <em>lazy</em> de Clase 14, al mejorar una distancia no se busca ni borra la entrada vieja: simplemente se inserta un nuevo par <code>(w, nuevoDw)</code>. Las entradas tachadas son <strong>obsoletas</strong> (valor viejo o vértice ya conocido). Por eso el tamaño puede llegar a <code>|E|</code> y el tiempo total es <code>O(|E| log |V|)</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL: DETALLE (con swipe izquierda/derecha) -->
+        <div id="tab-detalle" class="card hidden">
+          <div class="card-header">
+            <span class="card-title">Traducción y explicación del paso</span>
+            <span style="font-size:11px; color:var(--text-muted);">← Deslizá para navegar →</span>
+          </div>
+          <div class="card-body" id="swipe-area" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="compare-grid" id="detail-compare">
+              <div class="cmp-box">
+                <div class="cmp-label">D[w] actual</div>
+                <div class="cmp-val" id="cmp-dw">—</div>
+                <div class="cmp-sub">Lo mejor que sabíamos para llegar a w</div>
+              </div>
+              <div class="cmp-box">
+                <div class="cmp-label">D[u] cerrado</div>
+                <div class="cmp-val" id="cmp-du">—</div>
+                <div class="cmp-sub">Costo ya confirmado hasta u</div>
+              </div>
+              <div class="cmp-box">
+                <div class="cmp-label">c(u, w)</div>
+                <div class="cmp-val" id="cmp-c">—</div>
+                <div class="cmp-sub">Peso de cruzar directo de u a w</div>
+              </div>
+            </div>
+
+            <div class="explain-box" id="detail-explain">
+              Explicación en lenguaje coloquial.
+            </div>
+
+            <div id="detail-note" style="font-size:12px; color:var(--text-muted); padding:8px 10px; background:var(--bg-subtle); border-radius:10px; border:1px solid var(--border);">
+              —
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL: CAMINOS Y COMPLEJIDAD -->
+        <div id="tab-caminos" class="card hidden">
+          <div class="card-header">
+            <span class="card-title">Reconstructor de caminos mínimos</span>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);" id="path-origin-tag">Desde s=1</span>
+          </div>
+          <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Elegí un vértice destino v:</div>
+              <div class="chip-row" id="path-dest-chips"></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-xs" id="btn-highlight-path" style="background:var(--spt); color:#fff; border-color:var(--spt); padding:8px 12px;">Iluminar en el grafo</button>
+              <button class="btn-xs" id="btn-clear-path" style="padding:8px 12px;">Limpiar resaltado</button>
+            </div>
+            <div class="path-result" id="path-result"></div>
+
+            <!-- Tabla comparativa cuando Dijkstra falla por pesos negativos -->
+            <div id="neg-compare-wrap" class="hidden">
+              <strong style="font-size:12px; color:var(--err-text); display:block; margin-bottom:6px;">⚠ Comparación: Dijkstra vs Costo real (Bellman-Ford)</strong>
+              <div class="table-wrap">
+                <table class="dijkstra-table" id="neg-compare-table">
+                  <thead>
+                    <tr><th>V</th><th>Dijkstra</th><th>Óptimo real</th><th>Estado</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Complejidad temporal concreta -->
+            <div style="padding:12px; border-radius:12px; background:var(--bg-subtle); border:1px solid var(--border); font-size:12px;">
+              <strong style="display:block; margin-bottom:6px;">Complejidad en este grafo</strong>
+              <div id="complexity-info" class="mono" style="line-height:1.6;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       3. BOTTOM DOCK FIJO (ERGONOMÍA TÁCTIL)
+       ====================================================================== -->
+  <footer class="bottom-dock">
+    <div class="dock-inner">
+      <div class="dock-top">
+        <div class="chip-row" id="iter-chips" style="flex:1; padding-bottom:0;"></div>
+        <label class="toggle-pill">
+          <input type="checkbox" id="chk-changes" />
+          <span>Solo cambios</span>
+        </label>
+      </div>
+      <div class="dock-slider-row">
+        <input type="range" class="step-slider" id="step-slider" min="0" max="0" value="0" />
+        <span class="step-counter" id="step-counter">0 / 0</span>
+      </div>
+      <div class="dock-buttons">
+        <button class="dock-btn" id="btn-prev" aria-label="Paso anterior">◀</button>
+        <button class="dock-btn primary" id="btn-play">▶ Play</button>
+        <button class="dock-btn" id="btn-next" aria-label="Paso siguiente">▶</button>
+        <button class="dock-btn mono" id="btn-speed">1x</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       4. BOTTOM SHEET (MENÚ: EJEMPLOS, EDITOR, DICCIONARIO)
+       ====================================================================== -->
+  <div class="backdrop hidden" id="sheet-backdrop"></div>
+  <div class="sheet hidden" id="menu-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <strong style="font-size:15px;">Menú · AyED U6 (Clase 14)</strong>
+      <button class="btn-xs" id="btn-close-menu">Cerrar</button>
+    </div>
+    <div class="sheet-tabs">
+      <button class="tab-btn active" data-stab="ejemplos">Ejemplos</button>
+      <button class="tab-btn" data-stab="editor">Editor</button>
+      <button class="tab-btn" data-stab="diccionario">Diccionario</button>
+    </div>
+
+    <!-- Sheet Tab: Ejemplos -->
+    <div class="sheet-body" id="stab-ejemplos">
+      <div id="presets-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="preset-extra-note" style="font-size:12px; padding:10px; border-radius:10px; background:var(--origin-bg); color:var(--origin-text);"></div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label style="font-size:12px; font-weight:700;">Vértice origen s:</label>
+        <select id="quick-origin-select" style="min-height:38px; padding:4px 10px; border-radius:8px; border:1px solid var(--border-strong); background:var(--bg-card); color:var(--text);"></select>
+      </div>
+    </div>
+
+    <!-- Sheet Tab: Editor libre -->
+    <div class="sheet-body hidden" id="stab-editor">
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="field">
+          <label>Origen s</label>
+          <select id="ed-origin"></select>
+        </div>
+        <div class="field">
+          <label>Tipo de grafo</label>
+          <select id="ed-directed">
+            <option value="true">Dirigido</option>
+            <option value="false">No dirigido</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:end;">
+        <div class="field" style="flex:1;">
+          <label>Nuevo vértice (etiqueta)</label>
+          <input type="text" id="ed-new-node" maxlength="3" placeholder="Ej: 8 o G" />
+        </div>
+        <button class="dock-btn primary" id="ed-add-node" style="min-height:42px; padding:0 14px;">+ Vértice</button>
+        <button class="dock-btn" id="ed-del-node" style="min-height:42px; padding:0 12px;">Quitar último</button>
+      </div>
+
+      <div style="padding:10px; border-radius:12px; background:var(--bg-subtle); border:1px solid var(--border);">
+        <div style="font-size:11px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">Agregar o actualizar arista (permite negativos)</div>
+        <div class="form-grid">
+          <div class="field"><label>Desde u</label><select id="ed-u"></select></div>
+          <div class="field"><label>Hasta w</label><select id="ed-w"></select></div>
+          <div class="field"><label>Peso c(u,w)</label><input type="number" id="ed-weight" value="3" /></div>
+        </div>
+        <button class="dock-btn primary" id="ed-save-edge" style="width:100%; margin-top:8px; min-height:42px;">Guardar arista</button>
+        <div id="ed-error" class="hidden" style="color:var(--err); font-size:12px; font-weight:700; margin-top:6px;"></div>
+      </div>
+
+      <div>
+        <div style="font-size:11px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">Aristas actuales (tocá ✕ para eliminar)</div>
+        <div id="ed-edges-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <button class="dock-btn" id="ed-reset-preset" style="width:100%; min-height:42px;">↺ Reiniciar preset actual</button>
+    </div>
+
+    <!-- Sheet Tab: Diccionario y comparativa oficial -->
+    <div class="sheet-body hidden" id="stab-diccionario">
+      <div class="dict-grid">
+        <div class="dict-item"><strong class="mono">G = (V, E)</strong><p style="margin:4px 0 0; color:var(--text-muted);">Grafo con conjunto de vértices <code>V</code> y aristas <code>E</code>.</p></div>
+        <div class="dict-item"><strong class="mono">|V|, |E|</strong><p style="margin:4px 0 0; color:var(--text-muted);">Cantidad total de vértices y de aristas del grafo.</p></div>
+        <div class="dict-item"><strong class="mono">s</strong><p style="margin:4px 0 0; color:var(--text-muted);">Vértice origen desde el que calculamos los caminos mínimos.</p></div>
+        <div class="dict-item"><strong class="mono">u</strong><p style="margin:4px 0 0; color:var(--text-muted);">Vértice desconocido con menor distancia <code>Dv</code> elegido en la iteración.</p></div>
+        <div class="dict-item"><strong class="mono">w y c(u,w)</strong><p style="margin:4px 0 0; color:var(--text-muted);">En el bucle, <code>w</code> es un vecino de <code>u</code> y <code>c(u,w)</code> es el peso de la arista.</p></div>
+        <div class="dict-item"><strong class="mono">Dv / Pv</strong><p style="margin:4px 0 0; color:var(--text-muted);">Mejor costo conocido hasta <code>v</code> y su vértice previo (<code>0</code> = sin previo).</p></div>
+        <div class="dict-item"><strong class="mono">Conocv</strong><p style="margin:4px 0 0; color:var(--text-muted);"><code>0</code> = no procesado, <code>1</code> = cerrado. Equivale a <code>Visitado</code> en la guía.</p></div>
+        <div class="dict-item"><strong class="mono">∞</strong><p style="margin:4px 0 0; color:var(--text-muted);">Infinito: todavía no conocemos ningún camino para llegar.</p></div>
+      </div>
+
+      <div>
+        <strong style="font-size:12px; display:block; margin-bottom:6px;">Tabla comparativa oficial · Clase 14</strong>
+        <div class="table-wrap">
+          <table class="dijkstra-table" style="font-size:11px;">
+            <thead>
+              <tr>
+                <th>Tipo de grafo</th>
+                <th>BFS<br>O(V+E)</th>
+                <th>Dijkstra<br>O(E log V)</th>
+                <th>Modif. cola<br>O(V·E)</th>
+                <th>Opt. topol.<br>O(V+E)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>No pesados</strong></td><td style="color:var(--ok);font-weight:800;">Óptimo</td><td>Correcto</td><td>Malo</td><td>Incorr. (ciclos)</td></tr>
+              <tr><td><strong>Pesados</strong></td><td style="color:var(--err);">Incorrecto</td><td style="color:var(--ok);font-weight:800;">Óptimo</td><td>Malo</td><td>Incorr. (ciclos)</td></tr>
+              <tr><td><strong>Pesos neg.</strong></td><td style="color:var(--err);">Incorrecto</td><td style="color:var(--err);font-weight:800;">Incorrecto</td><td style="color:var(--ok);font-weight:800;">Óptimo</td><td>Incorr. (ciclos)</td></tr>
+              <tr><td><strong>DAG pesados</strong></td><td style="color:var(--err);">Incorrecto</td><td>Correcto</td><td>Malo</td><td style="color:var(--ok);font-weight:800;">Óptimo</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="font-size:12px; padding:10px; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border);">
+        <strong>¿Cuándo elegir Dijkstra vs Floyd?</strong><br>
+        • Usá <strong>Dijkstra</strong> (<code>O(|E| log |V|)</code>) para caminos mínimos <strong>desde un único origen <code>s</code></strong> con pesos ≥ 0.<br>
+        • Usá <strong>Floyd</strong> (<code>O(|V|³)</code>) cuando necesitás <strong>todos los pares</strong> origen-destino (y tolera pesos negativos sin ciclos negativos).
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       PSEUDOCÓDIGO OFICIAL CLASE 14
+       ===================================================================== */
+    const PSEUDO_LINES = [
+      { n: '', text: '<span class="fn">Dijkstra</span>(G, w, s) {' },
+      { n: 1,  text: '  <span class="kw">para</span> cada vértice v ∈ V' },
+      { n: 2,  text: '      Dv = ∞; Pv = 0;  <span class="cm">(Conocv = 0)</span>' },
+      { n: 3,  text: '  Ds = 0;' },
+      { n: 4,  text: '  <span class="kw">para</span> cada vértice v ∈ V {' },
+      { n: 5,  text: '      u = vérticeDesconocidoMenorDist;' },
+      { n: 6,  text: '      Marcar u como conocido;' },
+      { n: 7,  text: '      <span class="kw">para</span> cada vértice w ∈ V adyacente a u' },
+      { n: 8,  text: '          <span class="kw">si</span> (w no está conocido)' },
+      { n: 9,  text: '              <span class="kw">si</span> (Dw > Du + c(u,w)) {' },
+      { n: 10, text: '                  Dw = Du + c(u,w);' },
+      { n: 11, text: '                  Pw = u;' },
+      { n: 12, text: '              }' },
+      { n: 13, text: '  }' },
+      { n: 14, text: '}' }
+    ];
+
+    /* =====================================================================
+       PRESETS PRECARGADOS
+       ===================================================================== */
+    const PRESETS = {
+      clasico7: {
+        name: 'Clásico dirigido (7 vértices)',
+        desc: 'Grafo planar dirigido sin cruces. Ilustra mejoras múltiples en 6 (∞ → 9 → 8 → 6), aristas ya conocidas y descartadas.',
+        note: 'Observá cómo el vértice 6 mejora 3 veces seguidas cambiando su previo: 0 → 4 → 3 → 7.',
+        directed: true,
+        origin: '1',
+        nodes: [
+          { id: '1', x: 80, y: 90 },
+          { id: '2', x: 240, y: 50 },
+          { id: '5', x: 440, y: 55 },
+          { id: '4', x: 240, y: 175 },
+          { id: '3', x: 110, y: 280 },
+          { id: '7', x: 425, y: 195 },
+          { id: '6', x: 320, y: 295 }
+        ],
+        edges: [
+          { from: '1', to: '2', weight: 2 },
+          { from: '1', to: '4', weight: 1 },
+          { from: '2', to: '4', weight: 3 },
+          { from: '2', to: '5', weight: 10 },
+          { from: '3', to: '1', weight: 4 },
+          { from: '3', to: '6', weight: 5 },
+          { from: '4', to: '3', weight: 2 },
+          { from: '4', to: '5', weight: 2 },
+          { from: '4', to: '6', weight: 8 },
+          { from: '4', to: '7', weight: 4 },
+          { from: '5', to: '7', weight: 6 },
+          { from: '7', to: '6', weight: 1 }
+        ]
+      },
+      floyd4: {
+        name: 'Grafo de 4 vértices (Clase 14)',
+        desc: 'Aristas exactas de la matriz inicial de Floyd en Clase 14, ejecutado con Dijkstra.',
+        note: 'Para s=1 se obtiene D=[0, 1, 3, 5], coincidiendo con la fila 1 de la matriz final de Floyd en Clase 14 (s=2 → [8,0,2,4], s=3 → [6,7,0,2], s=4 → [4,5,7,0]).',
+        directed: true,
+        origin: '1',
+        nodes: [
+          { id: '1', x: 150, y: 80 },
+          { id: '2', x: 450, y: 80 },
+          { id: '3', x: 450, y: 255 },
+          { id: '4', x: 150, y: 255 }
+        ],
+        edges: [
+          { from: '1', to: '2', weight: 1 },
+          { from: '1', to: '3', weight: 5 },
+          { from: '2', to: '3', weight: 2 },
+          { from: '2', to: '4', weight: 9 },
+          { from: '3', to: '4', weight: 2 },
+          { from: '4', to: '1', weight: 4 }
+        ]
+      },
+      dag6: {
+        name: 'Ejemplo DAG (6 vértices · Clase 14)',
+        desc: 'Topología ilustrativa para reproducir los valores de la tabla de optimización topológica (A=0, E=5, B=7, D=8→6, F=17→9, C=10).',
+        note: 'En DAGs pesados acíclicos, el orden topológico A, E, D, B, F, C permite calcular caminos mínimos en O(|V|+|E|), más rápido que Dijkstra.',
+        directed: true,
+        origin: 'A',
+        nodes: [
+          { id: 'A', x: 80, y: 170 },
+          { id: 'E', x: 225, y: 85 },
+          { id: 'B', x: 225, y: 265 },
+          { id: 'D', x: 350, y: 175 },
+          { id: 'F', x: 510, y: 95 },
+          { id: 'C', x: 510, y: 245 }
+        ],
+        edges: [
+          { from: 'A', to: 'E', weight: 5 },
+          { from: 'A', to: 'B', weight: 7 },
+          { from: 'A', to: 'D', weight: 8 },
+          { from: 'E', to: 'D', weight: 1 },
+          { from: 'E', to: 'F', weight: 12 },
+          { from: 'D', to: 'F', weight: 3 },
+          { from: 'D', to: 'C', weight: 4 }
+        ]
+      },
+      negativo: {
+        name: 'Caso con peso negativo (Dijkstra falla)',
+        desc: 'Incluye la arista 3→2 (-5). Muestra exactamente por qué Dijkstra devuelve costos incorrectos.',
+        note: 'Dijkstra cierra 2 con D=4 antes de visitar 3 (D=6). Al ignorar 3→2 (-5), informa D[2]=4 y D[4]=6 cuando el óptimo real es D[2]=1 y D[4]=3.',
+        directed: true,
+        origin: '1',
+        nodes: [
+          { id: '1', x: 95, y: 170 },
+          { id: '2', x: 300, y: 85 },
+          { id: '3', x: 300, y: 255 },
+          { id: '4', x: 505, y: 170 }
+        ],
+        edges: [
+          { from: '1', to: '2', weight: 4 },
+          { from: '1', to: '3', weight: 6 },
+          { from: '3', to: '2', weight: -5 },
+          { from: '2', to: '4', weight: 2 }
+        ]
+      }
+    };
+
+    const SPEEDS = [
+      { label: '0.5x', ms: 1800 },
+      { label: '1x', ms: 1000 },
+      { label: '2x', ms: 480 }
+    ];
+
+    /* =====================================================================
+       ESTADO GLOBAL
+       ===================================================================== */
+    const state = {
+      presetKey: 'clasico7',
+      directed: true,
+      origin: '1',
+      nodes: [],
+      edges: [],
+      allSteps: [],
+      filteredSteps: [],
+      currentIndex: 0,
+      onlyChanges: false,
+      isPlaying: false,
+      playTimer: null,
+      speedIdx: 1,
+      activeTab: 'tabla',
+      viewMode: 'ambas',
+      destNode: null,
+      highlightNodes: [],
+      hasNegativeEdges: false,
+      bellmanFord: null
+    };
+
+    const INF = Infinity;
+    const fmt = v => (v === INF ? '∞' : String(v));
+
+    /* =====================================================================
+       ALGORITMO DE BELLMAN-FORD (PARA VERIFICAR ÓPTIMO REAL SI HAY < 0)
+       ===================================================================== */
+    function runBellmanFord(nodes, edges, origin, directed) {
+      const D = {};
+      nodes.forEach(n => D[n.id] = INF);
+      D[origin] = 0;
+      const expandedEdges = [];
+      edges.forEach(e => {
+        expandedEdges.push({ from: e.from, to: e.to, weight: e.weight });
+        if (!directed) expandedEdges.push({ from: e.to, to: e.from, weight: e.weight });
+      });
+      for (let i = 0; i < nodes.length - 1; i++) {
+        let changed = false;
+        for (const e of expandedEdges) {
+          if (D[e.from] !== INF && D[e.from] + e.weight < D[e.to]) {
+            D[e.to] = D[e.from] + e.weight;
+            changed = true;
+          }
+        }
+        if (!changed) break;
+      }
+      let negCycle = false;
+      for (const e of expandedEdges) {
+        if (D[e.from] !== INF && D[e.from] + e.weight < D[e.to]) {
+          negCycle = true; break;
+        }
+      }
+      return { D, negCycle };
+    }
+
+    /* =====================================================================
+       MOTOR PASO A PASO DE DIJKSTRA (VARIANTE LAZY MIN-HEAP CLASE 14)
+       ===================================================================== */
+    function buildAdjacency(nodes, edges, directed) {
+      const adj = {};
+      nodes.forEach(n => adj[n.id] = []);
+      edges.forEach(e => {
+        if (adj[e.from]) adj[e.from].push({ to: e.to, weight: e.weight });
+        if (!directed && adj[e.to] && e.from !== e.to) adj[e.to].push({ to: e.from, weight: e.weight });
+      });
+      Object.keys(adj).forEach(k => adj[k].sort((a, b) => a.to.localeCompare(b.to, undefined, { numeric: true })));
+      return adj;
+    }
+
+    function computeDijkstraSteps() {
+      const { nodes, edges, origin, directed } = state;
+      const ids = nodes.map(n => n.id);
+      const adj = buildAdjacency(nodes, edges, directed);
+
+      const D = {};
+      const P = {};
+      const Conoc = {};
+      const iterOrder = {};
+      const histD = {};
+      const histP = {};
+      ids.forEach(v => {
+        D[v] = INF;
+        P[v] = '0';
+        Conoc[v] = 0;
+        iterOrder[v] = null;
+        histD[v] = ['∞'];
+        histP[v] = ['0'];
+      });
+      D[origin] = 0;
+      histD[origin] = ['∞', '0'];
+
+      let heap = [{ v: origin, d: 0, stale: false, isNew: true }];
+      let seq = 0;
+      const steps = [];
+      let negativeErrorFound = false;
+
+      const snap = (extra) => ({
+        D: { ...D },
+        P: { ...P },
+        Conoc: { ...Conoc },
+        iterOrder: { ...iterOrder },
+        histD: Object.fromEntries(ids.map(id => [id, [...histD[id]]])),
+        histP: Object.fromEntries(ids.map(id => [id, [...histP[id]]])),
+        heap: heap.map(h => ({ ...h })),
+        ...extra
+      });
+
+      // Paso 0: Inicialización
+      steps.push(snap({
+        type: 'init',
+        u: null, w: null, edgeWeight: null,
+        activeLines: [1, 2, 3],
+        badge: 'Inicialización',
+        badgeCls: 'badge-init',
+        formula: `Dv = ∞ · Pv = 0 · Conoc = 0 · D[${origin}] = 0`,
+        shortText: `Arrancamos desde ${origin} con distancia 0; el resto en ∞ y sin previos.`,
+        explain: `En las líneas (1)-(3) preparamos la tabla: como todavía no recorrimos ninguna arista, ponemos <strong>Dv = ∞</strong>, <strong>Pv = 0</strong> (sin previo) y <strong>Conoc = 0</strong> para todos. Solo el origen <strong>${origin}</strong> arranca con costo <strong>0</strong> e ingresa a la Min-Heap.`,
+        note: `Se carga (${origin}, 0) en la cola de prioridad.`,
+        isChange: true
+      }));
+
+      // Bucle externo
+      for (let stepIter = 0; stepIter < ids.length; stepIter++) {
+        // Marcar entradas obsoletas previas como no nuevas
+        heap.forEach(h => h.isNew = false);
+
+        // Seleccionar desconocido de menor distancia
+        let u = null;
+        let minD = INF;
+        for (const v of ids) {
+          if (Conoc[v] === 0 && D[v] < minD) {
+            minD = D[v];
+            u = v;
+          }
+        }
+        if (u === null) {
+          steps.push(snap({
+            type: 'unreachable',
+            u: null, w: null, edgeWeight: null,
+            activeLines: [5, 14],
+            badge: 'Inalcanzables',
+            badgeCls: 'badge-skip',
+            formula: 'No quedan vértices alcanzables (Dv = ∞)',
+            shortText: 'Los vértices restantes no tienen camino desde el origen.',
+            explain: 'Todos los vértices que quedan con <strong>Conoc = 0</strong> tienen distancia <strong>∞</strong>. Eso significa que no existe ninguna ruta desde el origen para llegar a ellos.',
+            note: 'El algoritmo finaliza anticipadamente.',
+            isChange: true
+          }));
+          break;
+        }
+
+        // Extraer de la heap (descartar entradas stale o del mismo u)
+        const removedStale = [];
+        heap = heap.filter(h => {
+          if (h.v === u && h.d === D[u] && !h.stale) return false;
+          if (h.v === u) { h.stale = true; removedStale.push(`(${h.v},${h.d})`); }
+          return true;
+        });
+
+        seq++;
+        Conoc[u] = 1;
+        iterOrder[u] = seq;
+
+        steps.push(snap({
+          type: 'select',
+          u, w: null, edgeWeight: null,
+          activeLines: [4, 5, 6],
+          badge: `Selecciona u=${u}`,
+          badgeCls: 'badge-u',
+          formula: `u = ${u} (D[${u}] = ${fmt(D[u])}) · Marcar Conoc[${u}] = 1`,
+          shortText: `Elegimos ${u} (${seq}º) por ser el desconocido más barato y cerramos su costo.`,
+          explain: `De todos los vértices que todavía no marcamos (<code>Conoc = 0</code>), <strong>${u}</strong> es el más cercano al origen con costo <strong>${fmt(D[u])}</strong>. Lo marcamos como <strong>conocido (1)</strong>: Dijkstra asume que ya no existirá un camino más barato hacia ${u}.`,
+          note: removedStale.length ? `Se ignoran/marcan entradas obsoletas en la heap: ${removedStale.join(', ')}.` : `Orden de procesamiento: ${seq}º.`,
+          isChange: true
+        }));
+
+        // Evaluar adyacentes
+        for (const edge of adj[u]) {
+          heap.forEach(h => h.isNew = false);
+          const w = edge.to;
+          const cw = edge.weight;
+          const cand = D[u] + cw;
+
+          if (Conoc[w] === 1) {
+            const isNegFail = cw < 0 && cand < D[w];
+            if (isNegFail) negativeErrorFound = true;
+            steps.push(snap({
+              type: isNegFail ? 'negfail' : 'known',
+              u, w, edgeWeight: cw,
+              oldDw: D[w], du: D[u], cand,
+              activeLines: [7, 8],
+              badge: isNegFail ? '⚠ Error peso < 0' : 'Ya conocido',
+              badgeCls: isNegFail ? 'badge-err' : 'badge-known',
+              formula: `c(${u},${w})=${cw} · Conoc[${w}] = 1 → ${isNegFail ? `¡${cand} < ${D[w]} ignorado!` : 'se ignora'}`,
+              shortText: isNegFail
+                ? `¡Fallo de Dijkstra! ${w} ya estaba cerrado en ${D[w]}, por lo que ignora el atajo de costo ${cand}.`
+                : `El vecino ${w} ya está conocido (Conoc=1); no lo volvemos a evaluar.`,
+              explain: isNegFail
+                ? `<strong>¡Alerta!</strong> Al tener una arista negativa (<code>${u}→${w}</code> de peso <strong>${cw}</strong>), encontramos un camino de costo <strong>${D[u]} + (${cw}) = ${cand}</strong>, que es mejor que <strong>${D[w]}</strong>. Sin embargo, como la línea (8) exige <code>w no está conocido</code>, Dijkstra ignora esta mejora y devuelve un resultado incorrecto.`
+                : `Miramos la arista <code>${u} → ${w}</code>, pero el vértice <strong>${w}</strong> ya fue marcado como <strong>conocido (1)</strong> en una iteración anterior. Dijkstra nunca revisa vértices ya cerrados.`,
+              note: isNegFail ? 'Por esto Dijkstra solo es válido para pesos no negativos (≥ 0).' : 'Línea (8): la condición resulta falsa.',
+              isChange: isNegFail
+            }));
+          } else if (cand < D[w]) {
+            const prev = D[w];
+            D[w] = cand;
+            P[w] = u;
+            histD[w].push(String(cand));
+            histP[w].push(u);
+
+            // Marcar entradas previas de w como stale e insertar nueva (lazy)
+            heap.forEach(h => { if (h.v === w) h.stale = true; });
+            heap.push({ v: w, d: cand, stale: false, isNew: true });
+            heap.sort((a, b) => a.d - b.d || a.v.localeCompare(b.v, undefined, { numeric: true }));
+
+            steps.push(snap({
+              type: 'update',
+              u, w, edgeWeight: cw,
+              oldDw: prev, du: D[u], cand,
+              activeLines: [7, 8, 9, 10, 11],
+              badge: 'Actualiza',
+              badgeCls: 'badge-ok',
+              formula: `D[${w}] > D[${u}] + c(${u},${w}) → ${fmt(prev)} > ${D[u]} + (${cw}) = ${cand}`,
+              shortText: `¡Atajo hacia ${w}! Pasando por ${u} baja de ${fmt(prev)} a ${cand} (P[${w}] ← ${u}).`,
+              explain: `Probamos ir a <strong>${w}</strong> pasando por <strong>${u}</strong>. Antes sabíamos que llegar a <strong>${w}</strong> costaba <strong>${fmt(prev)}</strong>. Ahora sumamos <strong>${D[u]}</strong> (costo hasta ${u}) + <strong>${cw}</strong> (arista ${u}→${w}) = <strong>${cand}</strong>. ¡Es más barato! Actualizamos <strong>D[${w}] = ${cand}</strong> y anotamos <strong>P[${w}] = ${u}</strong>.`,
+              note: `Min-Heap lazy: se inserta (${w}, ${cand}) y la entrada anterior queda tachada como obsoleta.`,
+              isChange: true
+            }));
+          } else {
+            steps.push(snap({
+              type: 'nomove',
+              u, w, edgeWeight: cw,
+              oldDw: D[w], du: D[u], cand,
+              activeLines: [7, 8, 9],
+              badge: 'No mejora',
+              badgeCls: 'badge-skip',
+              formula: `D[${w}] ≤ D[${u}] + c(${u},${w}) → ${fmt(D[w])} ≤ ${D[u]} + (${cw}) = ${cand}`,
+              shortText: `Ir a ${w} pasando por ${u} cuesta ${cand}, no mejora el ${fmt(D[w])} actual.`,
+              explain: `Evaluamos la arista <code>${u} → ${w}</code>. El camino alternativo cuesta <strong>${D[u]} + ${cw} = ${cand}</strong>. Como ya teníamos un camino de costo <strong>${fmt(D[w])}</strong> (igual o mejor), conservamos todo como estaba.`,
+              note: 'Línea (9): condición falsa; D y P no cambian.',
+              isChange: false
+            }));
+          }
+        }
+      }
+
+      // Paso final
+      steps.push(snap({
+        type: 'done',
+        u: null, w: null, edgeWeight: null,
+        activeLines: [14],
+        badge: negativeErrorFound ? 'Fin (con error)' : 'Finalizado',
+        badgeCls: negativeErrorFound ? 'badge-err' : 'badge-ok',
+        formula: negativeErrorFound ? 'Dijkstra terminó con costos subóptimos' : 'Todos los vértices alcanzables quedaron conocidos',
+        shortText: negativeErrorFound
+          ? 'Se detectaron aristas negativas ignoradas. Revisá la tabla comparativa en Caminos.'
+          : 'Ya tenemos los costos mínimos finales y el árbol SPT en la tabla P.',
+        explain: negativeErrorFound
+          ? 'El algoritmo terminó, pero como el grafo tiene <strong>aristas con peso negativo</strong>, algunos valores en <code>Dv</code> no son los mínimos reales. Usá la pestaña <strong>Caminos</strong> para compararlos contra Bellman-Ford.'
+          : '¡Listo! Cada vértice tiene su distancia mínima final en <code>Dv</code> y su predecesor en <code>Pv</code>. Seguí <code>Pv</code> hacia atrás desde cualquier destino para reconstruir el camino mínimo.',
+        note: 'Tocá cualquier fila de la tabla o abrí la pestaña Caminos.',
+        isChange: true
+      }));
+
+      return { steps, negativeErrorFound };
+    }
+
+    /* =====================================================================
+       RECONSTRUCTOR DE CAMINOS (PROTEGIDO CONTRA CICLOS)
+       ===================================================================== */
+    function reconstructPath(dest, D, P, origin) {
+      if (D[dest] === INF) {
+        return { ok: false, cost: INF, nodes: [], stepsText: `D[${dest}] = ∞: no hay camino desde ${origin} hasta ${dest}.` };
+      }
+      const back = [dest];
+      let cur = dest;
+      const seen = new Set([cur]);
+      while (cur !== origin) {
+        const prev = P[cur];
+        if (!prev || prev === '0' || seen.has(prev)) break;
+        back.push(prev);
+        seen.add(prev);
+        cur = prev;
+      }
+      const forward = [...back].reverse();
+      return { ok: true, cost: D[dest], back, forward };
+    }
+
+    /* =====================================================================
+       RENDERIZADO DEL GRAFO SVG (ARISTAS CURVAS + DRAG)
+       ===================================================================== */
+    function renderGraph(step) {
+      const svg = document.getElementById('graph-svg');
+      const isDark = document.documentElement.classList.contains('dark');
+      const pos = {};
+      state.nodes.forEach(n => pos[n.id] = n);
+
+      const edgeSet = new Set(state.edges.map(e => `${e.from}->${e.to}`));
+      const sptEdges = new Set();
+      state.nodes.forEach(n => {
+        const pv = step.P[n.id];
+        if (pv && pv !== '0') sptEdges.add(`${pv}->${n.id}`);
+      });
+
+      const hlEdges = new Set();
+      if (state.highlightNodes.length > 1) {
+        for (let i = 0; i < state.highlightNodes.length - 1; i++) {
+          hlEdges.add(`${state.highlightNodes[i]}->${state.highlightNodes[i + 1]}`);
+          if (!state.directed) hlEdges.add(`${state.highlightNodes[i + 1]}->${state.highlightNodes[i]}`);
+        }
+      }
+
+      const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      const cDef = isDark ? '#64748b' : '#94a3b8';
+      const cU = cssVar('--u');
+      const cW = cssVar('--w');
+      const cOk = cssVar('--ok');
+      const cErr = cssVar('--err');
+      const cSpt = cssVar('--spt');
+
+      let html = `
+        <defs>
+          <marker id="m-def" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${cDef}"/></marker>
+          <marker id="m-spt" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${cSpt}"/></marker>
+          <marker id="m-u" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${cU}"/></marker>
+          <marker id="m-w" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${cW}"/></marker>
+          <marker id="m-ok" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${cOk}"/></marker>
+          <marker id="m-err" viewBox="0 0 10 10" refX="26" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${cErr}"/></marker>
+        </defs>
+      `;
+
+      // Aristas
+      state.edges.forEach(e => {
+        const p1 = pos[e.from], p2 = pos[e.to];
+        if (!p1 || !p2) return;
+        const key = `${e.from}->${e.to}`;
+        const revKey = `${e.to}->${e.from}`;
+        const bi = state.directed && edgeSet.has(revKey);
+
+        const isCurrent = step.u && step.w && (
+          (e.from === step.u && e.to === step.w) || (!state.directed && e.from === step.w && e.to === step.u)
+        );
+        const isSpt = sptEdges.has(key) || (!state.directed && sptEdges.has(revKey));
+        const isHl = hlEdges.has(key);
+
+        let stroke = cDef, sw = 2.2, dash = '', mark = 'm-def';
+        let pBg = isDark ? '#0f172a' : '#ffffff', pBd = isDark ? '#334155' : '#cbd5e1', pTx = isDark ? '#e2e8f0' : '#0f172a';
+
+        if (isHl) {
+          stroke = cSpt; sw = 4; mark = 'm-spt'; pBg = cssVar('--spt-bg'); pBd = cSpt; pTx = cssVar('--spt-text');
+        } else if (isCurrent) {
+          if (step.type === 'update') { stroke = cOk; sw = 3.6; mark = 'm-ok'; pBd = cOk; pTx = cOk; }
+          else if (step.type === 'negfail') { stroke = cErr; sw = 3.6; dash = '6,4'; mark = 'm-err'; pBd = cErr; pTx = cErr; }
+          else if (step.type === 'known' || step.type === 'nomove') { stroke = cW; sw = 2.6; dash = '5,4'; mark = 'm-w'; pBd = cW; pTx = cW; }
+        } else if (isSpt) {
+          stroke = cSpt; sw = 3.1; mark = 'm-spt'; pBd = cSpt; pTx = cssVar('--spt-text');
+        }
+
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dist, ny = dx / dist;
+        const curve = bi ? 26 : 0;
+        const mx = (p1.x + p2.x) / 2 + nx * curve;
+        const my = (p1.y + p2.y) / 2 + ny * curve;
+
+        const dPath = curve === 0 ? `M${p1.x} ${p1.y} L${p2.x} ${p2.y}` : `M${p1.x} ${p1.y} Q${mx} ${my} ${p2.x} ${p2.y}`;
+        const lx = curve === 0 ? (p1.x + p2.x) / 2 + nx * 12 : (p1.x + 2 * mx + p2.x) / 4;
+        const ly = curve === 0 ? (p1.y + p2.y) / 2 + ny * 12 : (p1.y + 2 * my + p2.y) / 4;
+
+        html += `
+          <g>
+            <path d="${dPath}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''} ${state.directed ? `marker-end="url(#${mark})"` : ''}/>
+            <rect x="${lx - 13}" y="${ly - 10}" width="26" height="20" rx="6" fill="${pBg}" stroke="${pBd}" stroke-width="1.4"/>
+            <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="800" fill="${pTx}">${e.weight}</text>
+          </g>
+        `;
+      });
+
+      // Nodos con pastilla inferior Dv y orden
+      state.nodes.forEach(n => {
+        const isOrigin = n.id === state.origin;
+        const isU = step.u === n.id;
+        const isW = step.w === n.id;
+        const isKnown = step.Conoc[n.id] === 1;
+        const isHl = state.highlightNodes.includes(n.id);
+
+        let fill = isDark ? '#1e293b' : '#ffffff';
+        let stroke = isDark ? '#94a3b8' : '#334155';
+        let tx = isDark ? '#f8fafc' : '#0f172a';
+        let sw = 2.4;
+
+        if (isU) { fill = cssVar('--u-bg'); stroke = cssVar('--u'); tx = cssVar('--u-text'); sw = 3.5; }
+        else if (isW && step.type === 'update') { fill = cssVar('--ok-bg'); stroke = cssVar('--ok'); tx = cssVar('--ok-text'); sw = 3.5; }
+        else if (isW && step.type === 'negfail') { fill = cssVar('--err-bg'); stroke = cssVar('--err'); tx = cssVar('--err-text'); sw = 3.5; }
+        else if (isW) { fill = cssVar('--w-bg'); stroke = cssVar('--w'); tx = cssVar('--w-text'); sw = 3.2; }
+        else if (isKnown) { fill = cssVar('--known-bg'); stroke = cssVar('--known'); tx = cssVar('--known-text'); sw = 2.8; }
+        else if (isOrigin) { fill = cssVar('--origin-bg'); stroke = cssVar('--origin'); tx = cssVar('--origin-text'); sw = 3; }
+
+        if (isHl) { stroke = cSpt; sw = 4; }
+
+        const dStr = `d=${fmt(step.D[n.id])}`;
+        const ord = step.iterOrder[n.id] ? `${step.iterOrder[n.id]}º` : '';
+
+        html += `
+          <g class="node-group" data-node="${n.id}" transform="translate(${n.x}, ${n.y})">
+            <circle r="21" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+            <text y="5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="14" font-weight="800" fill="${tx}">${n.id}</text>
+            ${ord ? `<circle cx="16" cy="-16" r="9" fill="${cssVar('--known')}"/><text x="16" y="-12.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${ord}</text>` : ''}
+            <rect x="-24" y="24" width="48" height="16" rx="5" fill="${isDark ? '#0f172a' : '#f8fafc'}" stroke="${stroke}" stroke-width="1"/>
+            <text y="35.5" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" font-weight="700" fill="${tx}">${dStr}</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = html;
+      attachNodeDrag(svg);
+    }
+
+    function attachNodeDrag(svg) {
+      let dragging = null;
+      const toSvg = (evt) => {
+        const pt = svg.createSVGPoint();
+        pt.x = evt.clientX; pt.y = evt.clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+      };
+      svg.querySelectorAll('.node-group').forEach(g => {
+        g.addEventListener('pointerdown', evt => {
+          evt.stopPropagation();
+          dragging = state.nodes.find(n => n.id === g.dataset.node);
+          g.setPointerCapture(evt.pointerId);
+        });
+        g.addEventListener('pointermove', evt => {
+          if (!dragging) return;
+          const p = toSvg(evt);
+          dragging.x = Math.max(30, Math.min(570, p.x));
+          dragging.y = Math.max(30, Math.min(300, p.y));
+          renderGraph(state.filteredSteps[state.currentIndex]);
+        });
+        g.addEventListener('pointerup', () => { dragging = null; });
+        g.addEventListener('pointercancel', () => { dragging = null; });
+      });
+    }
+
+    /* =====================================================================
+       RENDERIZADO GENERAL DEL PASO ACTUAL
+       ===================================================================== */
+    function renderStep() {
+      const total = state.filteredSteps.length;
+      if (!total) return;
+      state.currentIndex = Math.max(0, Math.min(state.currentIndex, total - 1));
+      const step = state.filteredSteps[state.currentIndex];
+
+      // Header
+      document.getElementById('header-status').textContent = `s=${state.origin} · ${state.currentIndex}/${total - 1}`;
+      document.getElementById('graph-meta').textContent = `${state.directed ? 'Dirigido' : 'No dirigido'} · |V|=${state.nodes.length} |E|=${state.edges.length}`;
+
+      // Resumen
+      document.getElementById('summary-formula').textContent = step.formula;
+      document.getElementById('summary-text').textContent = step.shortText;
+      const badge = document.getElementById('summary-badge');
+      badge.textContent = step.badge;
+      badge.className = `badge ${step.badgeCls}`;
+
+      // Pseudocódigo
+      document.getElementById('code-vars').textContent = `u=${step.u ?? '-'} · w=${step.w ?? '-'}`;
+      const pseudoEl = document.getElementById('pseudo-block');
+      pseudoEl.innerHTML = PSEUDO_LINES.map(l => {
+        const isAct = l.n !== '' && step.activeLines.includes(l.n);
+        const cls = isAct ? (step.type === 'negfail' ? 'code-line active-err' : 'code-line active') : 'code-line';
+        return `<div class="${cls}"><span class="ln">${l.n !== '' ? `(${l.n})` : ''}</span><span>${l.text}</span></div>`;
+      }).join('');
+
+      // Tabla oficial AyED
+      const tbody = document.querySelector('#dijkstra-table tbody');
+      tbody.innerHTML = state.nodes.map(n => {
+        const id = n.id;
+        let rowCls = '';
+        if (step.u === id) rowCls = 'row-u';
+        else if (step.w === id && step.type === 'update') rowCls = 'row-ok';
+        else if (step.w === id && step.type === 'negfail') rowCls = 'row-err';
+        else if (step.w === id) rowCls = 'row-w';
+
+        const hd = step.histD[id];
+        const hp = step.histP[id];
+        const dHtml = hd.slice(0, -1).map(x => `<span class="hist-old">${x}</span>`).join('') + `<span class="hist-cur">${hd[hd.length - 1]}</span>`;
+        const pHtml = hp.slice(0, -1).map(x => `<span class="hist-old">${x}</span>`).join('') + `<span class="hist-cur">${hp[hp.length - 1]}</span>`;
+        const ord = step.iterOrder[id] ? `${step.iterOrder[id]}º` : '—';
+        const c = step.Conoc[id];
+        return `
+          <tr class="${rowCls}" data-dest="${id}">
+            <td>${ord}</td>
+            <td><strong>${id}</strong>${id === state.origin ? ' <span style="color:var(--origin)">(s)</span>' : ''}</td>
+            <td>${dHtml}</td>
+            <td>${pHtml}</td>
+            <td><span class="conoc-pill conoc-${c}">${c}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-dest]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.destNode = tr.dataset.dest;
+          switchTab('caminos');
+          renderPathSection(step, true);
+        });
+      });
+
+      // Min-Heap lazy
+      document.getElementById('heap-size').textContent = `${step.heap.length} entradas`;
+      const heapList = document.getElementById('heap-list');
+      if (!step.heap.length) {
+        heapList.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">Cola vacía</span>`;
+      } else {
+        const firstActiveIdx = step.heap.findIndex(h => !h.stale && step.Conoc[h.v] === 0);
+        heapList.innerHTML = step.heap.map((h, idx) => {
+          const isStale = h.stale || step.Conoc[h.v] === 1;
+          const cls = isStale ? 'heap-item stale' : (h.isNew ? 'heap-item new' : (idx === firstActiveIdx ? 'heap-item top' : 'heap-item'));
+          return `<span class="${cls}">(${h.v}, ${h.d})</span>`;
+        }).join('');
+      }
+
+      // Panel Detalle
+      document.getElementById('cmp-dw').textContent = step.oldDw !== undefined ? fmt(step.oldDw) : '—';
+      document.getElementById('cmp-du').textContent = step.du !== undefined ? fmt(step.du) : (step.u ? fmt(step.D[step.u]) : '—');
+      document.getElementById('cmp-c').textContent = step.edgeWeight !== null ? step.edgeWeight : '—';
+      document.getElementById('detail-explain').innerHTML = step.explain;
+      document.getElementById('detail-note').textContent = step.note;
+
+      // Dock inferior
+      const slider = document.getElementById('step-slider');
+      slider.max = Math.max(0, total - 1);
+      slider.value = state.currentIndex;
+      document.getElementById('step-counter').textContent = `${state.currentIndex} / ${total - 1}`;
+      document.getElementById('btn-prev').disabled = state.currentIndex === 0;
+      document.getElementById('btn-next').disabled = state.currentIndex === total - 1;
+
+      document.querySelectorAll('#iter-chips .chip').forEach(ch => {
+        const target = Number(ch.dataset.step);
+        ch.classList.toggle('active', target === state.currentIndex);
+      });
+
+      renderGraph(step);
+      renderPathSection(step, false);
+    }
+
+    function renderPathSection(step, autoHighlight) {
+      document.getElementById('path-origin-tag').textContent = `Desde s=${state.origin}`;
+      if (!state.destNode || !state.nodes.some(n => n.id === state.destNode)) {
+        state.destNode = state.nodes[state.nodes.length - 1]?.id || state.origin;
+      }
+
+      const chipsEl = document.getElementById('path-dest-chips');
+      chipsEl.innerHTML = state.nodes.map(n =>
+        `<button class="chip ${n.id === state.destNode ? 'active' : ''}" data-dest="${n.id}">${n.id}</button>`
+      ).join('');
+      chipsEl.querySelectorAll('.chip').forEach(c => {
+        c.addEventListener('click', () => {
+          state.destNode = c.dataset.dest;
+          renderPathSection(step, true);
+        });
+      });
+
+      const res = reconstructPath(state.destNode, step.D, step.P, state.origin);
+      const out = document.getElementById('path-result');
+      if (!res.ok) {
+        out.innerHTML = `<strong style="color:var(--err);">Inalcanzable</strong><p style="margin:4px 0 0;">${res.stepsText}</p>`;
+        if (autoHighlight) { state.highlightNodes = []; renderGraph(step); }
+      } else {
+        const sumParts = [];
+        for (let i = 0; i < res.forward.length - 1; i++) {
+          const a = res.forward[i], b = res.forward[i + 1];
+          const ed = state.edges.find(e => (e.from === a && e.to === b) || (!state.directed && e.from === b && e.to === a));
+          sumParts.push(ed ? ed.weight : '?');
+        }
+        out.innerHTML = `
+          <div style="margin-bottom:6px;"><strong>Retroceso con Pv:</strong> <span class="mono">${res.back.join(' ← ')}</span></div>
+          <div style="margin-bottom:6px;"><strong>Camino real:</strong> <span class="mono" style="color:var(--spt); font-weight:800;">${res.forward.join(' → ')}</span></div>
+          <div><strong>Costo total:</strong> <span class="mono">${sumParts.length ? `${sumParts.join(' + ')} = ` : ''}<strong>${fmt(res.cost)}</strong></span></div>
+        `;
+        if (autoHighlight) {
+          state.highlightNodes = res.forward;
+          renderGraph(step);
+        }
+      }
+
+      // Tabla comparativa de pesos negativos (si aplica)
+      const negWrap = document.getElementById('neg-compare-wrap');
+      if (state.hasNegativeEdges && state.bellmanFord && !state.bellmanFord.negCycle) {
+        negWrap.classList.remove('hidden');
+        const finalStep = state.allSteps[state.allSteps.length - 1];
+        const tb = document.querySelector('#neg-compare-table tbody');
+        tb.innerHTML = state.nodes.map(n => {
+          const dj = finalStep.D[n.id];
+          const bf = state.bellmanFord.D[n.id];
+          const diff = dj !== bf;
+          return `
+            <tr class="${diff ? 'row-err' : ''}">
+              <td><strong>${n.id}</strong></td>
+              <td>${fmt(dj)}</td>
+              <td><strong>${fmt(bf)}</strong></td>
+              <td>${diff ? '❌ Incorrecto' : '✅ Igual'}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        negWrap.classList.add('hidden');
+      }
+
+      // Complejidad concreta
+      const V = state.nodes.length;
+      const E = state.edges.length;
+      const logV = V > 1 ? Math.log2(V).toFixed(2) : '0';
+      const heapOps = Math.round(E * Math.max(1, Math.log2(Math.max(2, V))));
+      document.getElementById('complexity-info').innerHTML = `
+        |V| = ${V}, |E| = ${E}, log₂|V| ≈ ${logV}<br>
+        • Búsqueda en arreglo <strong>O(|V|²)</strong> ≈ ${V * V} ops<br>
+        • Min-Heap lazy <strong>O(|E| log |V|)</strong> ≈ ${heapOps} ops
+      `;
+    }
+
+    function buildIterChips() {
+      const container = document.getElementById('iter-chips');
+      const chips = [{ label: 'Inicio', idx: 0 }];
+      state.filteredSteps.forEach((s, idx) => {
+        if (s.type === 'select') chips.push({ label: `u=${s.u}`, idx });
+      });
+      if (state.filteredSteps.length > 1) chips.push({ label: 'Fin', idx: state.filteredSteps.length - 1 });
+      container.innerHTML = chips.map(c => `<button class="chip" data-step="${c.idx}">${c.label}</button>`).join('');
+      container.querySelectorAll('.chip').forEach(ch => {
+        ch.addEventListener('click', () => {
+          stopPlay();
+          state.currentIndex = Number(ch.dataset.step);
+          renderStep();
+        });
+      });
+    }
+
+    function applyFilter(preserve = true) {
+      const prev = preserve ? state.filteredSteps[state.currentIndex] : null;
+      state.filteredSteps = state.onlyChanges
+        ? state.allSteps.filter(s => s.isChange)
+        : [...state.allSteps];
+      if (prev) {
+        const i = state.filteredSteps.indexOf(prev);
+        state.currentIndex = i !== -1 ? i : 0;
+      } else {
+        state.currentIndex = 0;
+      }
+      buildIterChips();
+      renderStep();
+    }
+
+    function recompute() {
+      stopPlay();
+      state.highlightNodes = [];
+      state.hasNegativeEdges = state.edges.some(e => e.weight < 0);
+      state.bellmanFord = state.hasNegativeEdges ? runBellmanFord(state.nodes, state.edges, state.origin, state.directed) : null;
+      document.getElementById('neg-alert-banner').classList.toggle('hidden', !state.hasNegativeEdges);
+
+      const res = computeDijkstraSteps();
+      state.allSteps = res.steps;
+      syncEditorControls();
+      applyFilter(false);
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.presetKey = key;
+      state.directed = p.directed;
+      state.origin = p.origin;
+      state.nodes = p.nodes.map(n => ({ ...n }));
+      state.edges = p.edges.map(e => ({ ...e }));
+      state.destNode = null;
+      document.getElementById('header-preset-name').textContent = p.name;
+      document.getElementById('preset-extra-note').textContent = p.note;
+      renderPresetsList();
+      recompute();
+    }
+
+    function renderPresetsList() {
+      const list = document.getElementById('presets-list');
+      list.innerHTML = Object.entries(PRESETS).map(([k, p]) => `
+        <button class="preset-card ${state.presetKey === k ? 'active' : ''}" data-preset="${k}">
+          <div style="font-size:13px; font-weight:800;">${p.name}</div>
+          <div style="font-size:11px; opacity:0.8; margin-top:2px;">${p.desc}</div>
+        </button>
+      `).join('');
+      list.querySelectorAll('.preset-card').forEach(b => {
+        b.addEventListener('click', () => { loadPreset(b.dataset.preset); closeMenu(); });
+      });
+    }
+
+    function syncEditorControls() {
+      const opts = state.nodes.map(n => `<option value="${n.id}">${n.id}</option>`).join('');
+      ['quick-origin-select', 'ed-origin', 'ed-u', 'ed-w'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = opts;
+        if (id === 'quick-origin-select' || id === 'ed-origin') el.value = state.origin;
+        else el.value = state.nodes.some(n => n.id === prev) ? prev : state.nodes[id === 'ed-w' ? Math.min(1, state.nodes.length - 1) : 0]?.id;
+      });
+      document.getElementById('ed-directed').value = String(state.directed);
+
+      const list = document.getElementById('ed-edges-list');
+      list.innerHTML = state.edges.map((e, i) => `
+        <span class="leg-pill mono" style="padding:5px 9px;">
+          ${e.from}${state.directed ? '→' : '—'}${e.to} (${e.weight})
+          <button onclick="removeEdge(${i})" style="border:none;background:none;color:var(--err);font-weight:800;cursor:pointer;padding-left:4px;">✕</button>
+        </span>
+      `).join('');
+    }
+
+    function removeEdge(idx) {
+      state.edges.splice(idx, 1);
+      recompute();
+    }
+
+    /* =====================================================================
+       CONTROLES DE REPRODUCCIÓN, TABS Y BOTTOM SHEET
+       ===================================================================== */
+    function prevStep() { stopPlay(); if (state.currentIndex > 0) { state.currentIndex--; renderStep(); } }
+    function nextStep() { stopPlay(); if (state.currentIndex < state.filteredSteps.length - 1) { state.currentIndex++; renderStep(); } }
+    function togglePlay() { state.isPlaying ? stopPlay() : startPlay(); }
+    function startPlay() {
+      if (state.currentIndex >= state.filteredSteps.length - 1) state.currentIndex = 0;
+      state.isPlaying = true;
+      document.getElementById('btn-play').textContent = '⏸ Pausa';
+      state.playTimer = setInterval(() => {
+        if (state.currentIndex < state.filteredSteps.length - 1) { state.currentIndex++; renderStep(); }
+        else stopPlay();
+      }, SPEEDS[state.speedIdx].ms);
+    }
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
+      document.getElementById('btn-play').textContent = '▶ Play';
+    }
+    function cycleSpeed() {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      document.getElementById('btn-speed').textContent = SPEEDS[state.speedIdx].label;
+      if (state.isPlaying) { stopPlay(); startPlay(); }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tabs-bar .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['tabla', 'detalle', 'caminos'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+    }
+
+    function openMenu() {
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+      document.getElementById('menu-sheet').classList.remove('hidden');
+    }
+    function closeMenu() {
+      document.getElementById('sheet-backdrop').classList.add('hidden');
+      document.getElementById('menu-sheet').classList.add('hidden');
+    }
+
+    /* =====================================================================
+       INICIALIZACIÓN
+       ===================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema
+      document.getElementById('btn-theme').addEventListener('click', (e) => {
+        const dark = document.documentElement.classList.toggle('dark');
+        e.target.textContent = dark ? '☀️' : '🌙';
+        renderStep();
+      });
+
+      // Expandir grafo
+      document.getElementById('btn-expand-graph').addEventListener('click', (e) => {
+        const svg = document.getElementById('graph-svg');
+        const exp = svg.classList.toggle('expanded');
+        e.target.textContent = exp ? 'Contraer' : 'Expandir';
+      });
+
+      // Tabs principales
+      document.querySelectorAll('.tabs-bar .tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      // Selector Ambas | Solo Tabla | Solo Heap
+      document.querySelectorAll('.seg-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.viewMode = b.dataset.view;
+          document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+          document.getElementById('wrap-tabla').classList.toggle('hidden', state.viewMode === 'heap');
+          document.getElementById('wrap-heap').classList.toggle('hidden', state.viewMode === 'tabla');
+        });
+      });
+
+      // Controles dock
+      document.getElementById('btn-prev').addEventListener('click', prevStep);
+      document.getElementById('btn-next').addEventListener('click', nextStep);
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-speed').addEventListener('click', cycleSpeed);
+      document.getElementById('step-slider').addEventListener('input', e => {
+        stopPlay(); state.currentIndex = Number(e.target.value); renderStep();
+      });
+      document.getElementById('chk-changes').addEventListener('change', e => {
+        stopPlay(); state.onlyChanges = e.target.checked; applyFilter(true);
+      });
+
+      // Caminos
+      document.getElementById('btn-highlight-path').addEventListener('click', () => renderPathSection(state.filteredSteps[state.currentIndex], true));
+      document.getElementById('btn-clear-path').addEventListener('click', () => { state.highlightNodes = []; renderGraph(state.filteredSteps[state.currentIndex]); });
+
+      // Menu sheet
+      document.getElementById('btn-open-menu').addEventListener('click', openMenu);
+      document.getElementById('btn-close-menu').addEventListener('click', closeMenu);
+      document.getElementById('sheet-backdrop').addEventListener('click', closeMenu);
+      document.querySelectorAll('.sheet-tabs .tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.sheet-tabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+          ['ejemplos', 'editor', 'diccionario'].forEach(id => document.getElementById(`stab-${id}`).classList.toggle('hidden', id !== b.dataset.stab));
+        });
+      });
+
+      // Editor
+      document.getElementById('quick-origin-select').addEventListener('change', e => { state.origin = e.target.value; recompute(); });
+      document.getElementById('ed-origin').addEventListener('change', e => { state.origin = e.target.value; recompute(); });
+      document.getElementById('ed-directed').addEventListener('change', e => { state.directed = e.target.value === 'true'; recompute(); });
+      document.getElementById('ed-reset-preset').addEventListener('click', () => { loadPreset(state.presetKey); });
+
+      document.getElementById('ed-add-node').addEventListener('click', () => {
+        const lbl = document.getElementById('ed-new-node').value.trim();
+        const err = document.getElementById('ed-error');
+        if (!lbl || state.nodes.some(n => n.id === lbl)) {
+          err.textContent = 'Ingresá una etiqueta única no vacía.'; err.classList.remove('hidden'); return;
+        }
+        err.classList.add('hidden');
+        state.nodes.push({ id: lbl, x: 100 + Math.random() * 400, y: 70 + Math.random() * 200 });
+        document.getElementById('ed-new-node').value = '';
+        recompute();
+      });
+
+      document.getElementById('ed-del-node').addEventListener('click', () => {
+        if (state.nodes.length <= 2) return;
+        const rm = state.nodes.pop();
+        state.edges = state.edges.filter(e => e.from !== rm.id && e.to !== rm.id);
+        if (state.origin === rm.id) state.origin = state.nodes[0].id;
+        recompute();
+      });
+
+      document.getElementById('ed-save-edge').addEventListener('click', () => {
+        const u = document.getElementById('ed-u').value;
+        const w = document.getElementById('ed-w').value;
+        const weight = Number(document.getElementById('ed-weight').value);
+        const err = document.getElementById('ed-error');
+        if (u === w) { err.textContent = 'Origen y destino deben ser distintos.'; err.classList.remove('hidden'); return; }
+        if (Number.isNaN(weight)) { err.textContent = 'Ingresá un peso numérico válido.'; err.classList.remove('hidden'); return; }
+        err.classList.add('hidden');
+        const ex = state.edges.find(e => e.from === u && e.to === w);
+        if (ex) ex.weight = weight; else state.edges.push({ from: u, to: w, weight });
+        recompute();
+      });
+
+      // Gesto swipe en Detalle
+      let startX = 0;
+      const swipe = document.getElementById('swipe-area');
+      swipe.addEventListener('touchstart', e => startX = e.changedTouches[0].screenX, { passive: true });
+      swipe.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].screenX - startX;
+        if (Math.abs(dx) > 48) dx < 0 ? nextStep() : prevStep();
+      }, { passive: true });
+
+      // Atajos de teclado en escritorio
+      document.addEventListener('keydown', e => {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowRight') nextStep();
+        if (e.key === 'ArrowLeft') prevStep();
+        if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+      });
+
+      // Cargar preset por defecto
+      loadPreset('clasico7');
+    });
+  </script>
+</body>
+</html>
